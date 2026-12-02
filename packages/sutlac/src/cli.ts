@@ -6,17 +6,24 @@
  *   sutlac init      scaffolds docs/               --prefix KES · --title "Name" · --dir docs
  *   sutlac list      open tasks (one per line)     --all · --tag <tag> · --json
  *   sutlac next      next task number (`KES-13`)
- *   sutlac check     checks that paths and image links in the docs exist in the repo
+ *   sutlac brief     a few lines for the start of a session: active sprint, started tasks, counts
+ *   sutlac set       writes one field of a task    sutlac set KES-12 status in-progress
+ *                    fields: status · priority · sprint <n|none> · tags <a,b|none>
+ *   sutlac comment   appends a comment to a task   sutlac comment KES-12 "text"   (or text on stdin)
+ *   sutlac check     checks that paths and image links in the docs exist in the repo, and that
+ *                    task and sprint files are well-formed (valid values, dates, sections)
  *   sutlac skills    copies the Claude Code skills and hooks into `.claude/`
  *
  * Folder: `--dir` (or DOCS_DIR); otherwise the first `docs/config.json` found walking up from the current folder.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { brief } from "./brief";
 import { runCheck } from "./check";
 import { DEFAULT_CONFIG, normalizeConfig, serializeConfig } from "./config";
 import { DocStore } from "./docs";
 import { findRoot, loadConfig, start } from "./server";
+import { addComment, setTaskField } from "./write";
 
 const PKG = resolve(import.meta.dir, "..");
 const argv = process.argv.slice(2);
@@ -28,10 +35,32 @@ const flag = (name: string) => {
 };
 const has = (name: string) => args.includes(name);
 const root = () => findRoot(flag("--dir") ?? process.env.DOCS_DIR);
+/** Değer alan seçenekler; konumsal argümanlar ayıklanırken değerleriyle birlikte atlanır. */
+const VALUE_FLAGS = new Set(["--dir", "--port", "--prefix", "--title", "--tag", "--to"]);
+function positionals(): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (VALUE_FLAGS.has(a)) i++;
+    else if (!a.startsWith("--")) out.push(a);
+  }
+  return out;
+}
 
 function fail(msg: string): never {
   console.error(`sutlac: ${msg}`);
   process.exit(1);
+}
+
+/** `KES-12` → docs klasörü, ayarlar ve iş dosyasının yolu; iş yoksa ya da numara öneke uymuyorsa hata. */
+function taskFile(ref: string | undefined, usage: string) {
+  if (!ref) fail(`usage: ${usage}`);
+  const dir = root();
+  const cfg = loadConfig(join(dir, "config.json"));
+  if (!new RegExp(`^${cfg.prefix}-\\d+$`).test(ref)) fail(`"${ref}" is not a task number (expected ${cfg.prefix}-N)`);
+  const file = join(dir, "tasks", `${ref}.md`);
+  if (!existsSync(file)) fail(`${ref} does not exist (${relative(process.cwd(), file)})`);
+  return { dir, cfg, file };
 }
 
 /** Yoksa yazar; varsa dokunmaz. Yazdıysa true. */
@@ -111,17 +140,48 @@ const commands: Record<string, () => void | Promise<void>> = {
     console.log(`${prefix}-${Math.max(0, ...nums) + 1}`);
   },
 
+  brief() {
+    const dir = root();
+    const cfg = loadConfig(join(dir, "config.json"));
+    console.log(brief(new DocStore(dir, cfg.prefix).list(), cfg));
+  },
+
+  set() {
+    const usage = "sutlac set <task> <status|priority|sprint|tags> <value>";
+    const [ref, field, ...rest] = positionals();
+    const { dir, cfg, file } = taskFile(ref, usage);
+    if (!field) fail(`usage: ${usage}`);
+    const src = readFileSync(file, "utf8");
+    const { out, changes } = setTaskField(src, cfg, field, rest.join(" "), (n) => existsSync(join(dir, "sprints", `sprint-${n}.md`)));
+    if (out !== src) writeFileSync(file, out);
+    console.log(changes.length ? `${ref}  ${changes.join(" · ")}` : `${ref}  ${field} unchanged`);
+  },
+
+  async comment() {
+    const [ref, ...rest] = positionals();
+    const { file } = taskFile(ref, 'sutlac comment <task> "text"   (or pipe the text on stdin)');
+    const text = rest.length ? rest.join(" ") : process.stdin.isTTY ? "" : await Bun.stdin.text();
+    const { out, at } = addComment(readFileSync(file, "utf8"), text);
+    writeFileSync(file, out);
+    console.log(`${ref}  comment added · ${at}`);
+  },
+
   check() {
     const dir = root();
     const repo = dirname(dir);
-    const { findings, files, docs } = runCheck(repo, relative(repo, dir));
+    const { findings, problems, files, docs, records } = runCheck(repo, relative(repo, dir));
     if (findings.length) {
       console.error(`${findings.length} path(s) in the docs do not exist in the repo:\n`);
       for (const f of findings) console.error(`  ${f.file}:${f.line}  \`${f.path}\``);
-      console.error(`\nFix the path; if it is intentionally absent from the repo, add it to ${relative(repo, dir)}/.checkignore.`);
-      process.exit(1);
+      console.error(`\nFix the path; if it is intentionally absent from the repo, add it to ${relative(repo, dir)}/.checkignore.\n`);
     }
-    console.log(`sutlac check: paths in ${files} file(s) and image links in ${docs} doc(s) all exist in the repo.`);
+    if (problems.length) {
+      console.error(`${problems.length} problem(s) in task and sprint files:\n`);
+      for (const p of problems) console.error(`  ${p.file}:${p.line}  ${p.message}`);
+      console.error("\nFix the file by hand, or write the field with `sutlac set <task> <field> <value>`.");
+    }
+    if (findings.length || problems.length) process.exit(1);
+    console.log(`sutlac check: paths in ${files} file(s) and image links in ${docs} doc(s) all exist in the repo; ${records} task and sprint file(s) are well-formed.`);
   },
 
   /** Eklenti kullanmayanlar için: skill'ler `.claude/skills/`e, hook'lar `.claude/hooks/sutlac/`e ve settings.json'a. */
@@ -134,7 +194,7 @@ const commands: Record<string, () => void | Promise<void>> = {
     if (has("--no-hooks")) return;
     const hookDir = join(claude, "hooks", "sutlac");
     mkdirSync(hookDir, { recursive: true });
-    for (const f of readdirSync(join(PKG, "hooks")).filter((f) => f.endsWith(".sh"))) cpSync(join(PKG, "hooks", f), join(hookDir, f));
+    for (const f of readdirSync(join(PKG, "hooks")).filter((f) => /\.(sh|ts)$/.test(f))) cpSync(join(PKG, "hooks", f), join(hookDir, f));
     // Eklentinin hooks.json'u, yollar proje klasörüne çevrilerek settings.json'a eklenir (bir kez).
     const settingsFile = join(claude, "settings.json");
     const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};

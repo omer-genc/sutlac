@@ -1,12 +1,12 @@
 ---
 id: SUT-3
 title: sutlac check iş ve sprint dosyalarının biçimini de denetler
-status: todo
+status: done
 tags: []
 priority: normal
 sprint:
 created: 2026-12-02
-closed:
+closed: 2026-12-02
 ---
 
 ## Context
@@ -24,10 +24,29 @@ closed:
 9. Bu reponun kendi `docs/` klasöründe `bun run check` yeşil kalır.
 
 ## To-do
-- [ ] Denetimleri yaz, her biri için test
-- [ ] Bulgu çıktısını yol bulgularıyla aynı biçimde ver (`dosya:satır`)
-- [ ] README ve şablondaki `sutlac check` açıklamasını güncelle
+- [x] Denetimleri yaz, her biri için test
+- [x] Bulgu çıktısını yol bulgularıyla aynı biçimde ver (`dosya:satır`)
+- [x] README ve şablondaki `sutlac check` açıklamasını güncelle
 
 ## Notes
 - 2026-12-02: Bugünkü denetim `packages/sutlac/src/check.ts` içinde (`runCheck`, `checkPaths`, `checkImages`). Frontmatter'ı `packages/sutlac/src/docs.ts` içindeki `parseFrontmatter`, bölümleri `packages/sutlac/src/body.ts` içindeki `splitDoc` zaten ayrıştırıyor; yeni ayrıştırıcı yazmaya gerek yok.
 - 2026-12-02: Özel alanlar (`config.json` > `fields`, `select` türü) için de değer denetimi düşünülebilir; kapsam dışında bırakıldı, istenirse bu işe madde olarak eklenir.
+
+## Comments
+
+### 2026-12-02 17:47
+
+**What changed:** `sutlac check` yol ve resim denetiminden sonra iş ve sprint dosyalarının biçimine de bakıyor; bulgular `dosya:satır  mesaj` biçiminde ayrı bir başlık altında yazılıyor ve herhangi biri varsa çıkış kodu 1. Durumu boş olan iş de bulgu sayılıyor (Acceptance'ta yoktu; boş durumlu iş panoda görünmüyor). Acceptance zorunluluğu `in-progress` ve `review` kimliklerine bağlı; durumlarını yeniden adlandıran bir projede bu denetim devreye girmez. Başka alana etkisi: README'ler, şablon ve site güncellendi.
+
+**Acceptance:**
+1. ✓ `format.test.ts` "yapılandırmada olmayan status, priority ve tag satırıyla ve geçerli değerlerle yazılır"
+2. ✓ `format.test.ts` "kapanış tarihi durumla çelişirse bulunur"
+3. ✓ `format.test.ts` "dosya adıyla uyuşmayan ve yinelenen id bulunur"
+4. ✓ `format.test.ts` "in-progress ve review işte numaralı Acceptance maddesi aranır" (`todo` iş bulgu üretmiyor)
+5. ✓ `format.test.ts` "olmayan sprinti gösteren iş ve birden fazla açık sprint bulunur"
+6. ✓ aynı test
+7. ✓ `format.test.ts` "yorum bölümünden sonra gelen başlık bulunur; kod bloğundaki ve Türkçe başlık sayılmaz"
+8. ✓ `## Kabul` ve `## Yorumlar` taşıyan işler 4. ve 7. testlerde bulgu üretmeden geçiyor
+9. ✓ `bun run check` → `6 task and sprint file(s) are well-formed`, 68 test
+
+Commit atılmadı.

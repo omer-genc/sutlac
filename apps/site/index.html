@@ -62,7 +62,7 @@
       <section class="three">
         <article>
           <h2>UI</h2>
-          <p>Board, backlog, sprints, archive and a docs tree. Dragging a card writes the <code>status</code> field; the editor rewrites only the block you changed and leaves the rest of the file exactly as it was written.</p>
+          <p>Board, backlog, sprints, archive and a docs tree. Sprints are optional: without one the board shows every open task. Dragging a card writes the <code>status</code> field; the editor rewrites only the block you changed and leaves the rest of the file exactly as it was written.</p>
         </article>
         <article>
           <h2>CLI</h2>
@@ -121,7 +121,10 @@ bunx sutlac init --prefix KES --title "Project Docs"</code></pre>
               <tr><td><code>sutlac init</code></td><td>Creates the <code>docs/</code> skeleton. <code>--prefix</code>, <code>--title</code>, <code>--dir</code></td></tr>
               <tr><td><code>sutlac list</code></td><td>Open tasks, one per line. <code>--all</code>, <code>--tag</code>, <code>--json</code></td></tr>
               <tr><td><code>sutlac next</code></td><td>Next task number</td></tr>
-              <tr><td><code>sutlac check</code></td><td>Verifies that paths and image links mentioned in your docs (CLAUDE.md, skills, agents, knowledge) exist in the repo</td></tr>
+              <tr><td><code>sutlac brief</code></td><td>A few lines for the start of a session: active sprint, started tasks, how many are waiting</td></tr>
+              <tr><td><code>sutlac set</code></td><td>Writes one field of a task (<code>status</code>, <code>priority</code>, <code>sprint</code>, <code>tags</code>), checked against <code>config.json</code></td></tr>
+              <tr><td><code>sutlac comment</code></td><td>Appends a comment to a task, from an argument or stdin</td></tr>
+              <tr><td><code>sutlac check</code></td><td>Verifies that paths and image links mentioned in your docs (CLAUDE.md, skills, agents, knowledge) exist in the repo, and that task and sprint files are well-formed (valid values, dates, sections)</td></tr>
               <tr><td><code>sutlac skills</code></td><td>Copies the skills and hooks into <code>.claude/</code>. <code>--no-hooks</code>, <code>--to</code></td></tr>
             </tbody>
           </table>

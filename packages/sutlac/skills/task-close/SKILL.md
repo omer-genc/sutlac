@@ -75,14 +75,18 @@ If the change doesn't concern another area, say so in one sentence in the closin
 - If an item can only be proven by trying it in the real environment and it hasn't been tried yet: `review`. Tell the user which item is left and why.
 
 1. Make the completed checkboxes in To-do `- [x]`.
-2. Frontmatter: for `done`, `status: done`, `closed: <date +%F>` (get the date from the command, don't make it up); for `review`, `status: review`, `closed` stays empty.
-3. Add the closing note **as a comment** to the `## Comments` section at the very end of the file; if the section doesn't exist, create it. The body is the definition of the task, the comment is the record of what happened.
+2. Status: `bunx sutlac set PREFIX-N status done` (it writes the `closed` date itself) or `bunx sutlac set PREFIX-N status review` (`closed` stays empty).
+3. Add the closing note **as a comment**: the body is the definition of the task, the comment is the record of what happened. The command appends it to the `## Comments` section at the very end of the file under a heading with the current time, and creates the section if it doesn't exist:
+
+```bash
+bunx sutlac comment PREFIX-N <<'EOF'
+**What changed:** ...
+EOF
+```
+
+The note itself:
 
 ```md
-## Comments
-
-### 2026-10-24 21:30
-
 **What changed:** two or three sentences; what changed, why this route was chosen. Effect on other areas: none / PREFIX-N opened / adapted in the same task.
 
 **Acceptance:**
@@ -97,9 +101,9 @@ If the direction diverged from the body (the task was solved another way, or the
 
 For a task moved to `review` the note has the same format; an item waiting to be tried is marked with `⏳` and how to try it is written: `3. ⏳ Order card: with the demo account, the shipping row shows in the order detail (not tried on a device)`. If the user tries it and drags it to `done` on the board, that is the approval; the UI writes `closed` itself. If the trial turns up a problem, the task goes back to `in-progress` and the finding is added as a comment. If the user asks, `/task-close PREFIX-N` is run again: the `⏳` items are proven, the task becomes `done` and the evidence is added in a second comment.
 
-- The comment heading is only the time: `date '+%F %H:%M'`. No author is kept.
-- The comment text uses no `## ` heading and no line of the form `### <date time>`; the UI splits comments on these headings.
+- The comment text uses no `## ` heading and no line of the form `### <date time>`; the UI splits comments on these headings (the command shrinks them by one level).
 - `## Comments` is always the last section. When adding a line to `## Notes`, add it before that.
+- If the commands are missing (older package, or the package isn't installed), write by hand: `status` and, for `done`, `closed: <date +%F>` in the frontmatter (get the date from the command, don't make it up); the comment at the end of the file under `## Comments`, with a `### <date '+%F %H:%M'>` heading. No author is kept.
 
 If the task is a notice task being closed because it doesn't concern the other area (its Context has `Source: PREFIX-N` or `### Source`), no code check is needed; the note becomes `**Outcome:** Not affected. <why, in one sentence>`.
 

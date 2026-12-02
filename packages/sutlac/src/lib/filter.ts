@@ -7,15 +7,35 @@ import type { ViewState } from "./url";
 export const activeSprint = (docs: DocMeta[]) =>
   docs.filter((d) => d.kind === "sprint" && !d.closed).sort((a, b) => (b.num ?? 0) - (a.num ?? 0))[0] ?? null;
 
+/** Açık sprint yokken kapanan sprintsiz iş, kapanış gününden sonra bu kadar gün Board'da kalır. */
+export const BOARD_DAYS = 7;
+
+export const todayISO = () => new Date().toLocaleDateString("sv-SE");
+
+const daysSince = (date: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+
 /**
  * İşin yeri (inci-doc kuralının dosya karşılığı):
- *   board    aktif sprintte (her durumda)
+ *   board    aktif sprintte (her durumda); açık sprint yokken: sprintsiz kapanmış ve kapanışının
+ *            üstünden en çok BOARD_DAYS gün geçmiş
  *   backlog  açık ve aktif sprintte değil
  *   archive  kapalı ve sprinti yok ya da sprinti kapanmış
+ * Sprint isteğe bağlıdır: açık sprint yokken Board, backlog'daki işleri de gösterir (bkz. onBoard).
  */
-export function placeOf(cfg: Config, d: DocMeta, active: DocMeta | null): "board" | "backlog" | "archive" {
-  if (active && d.sprint === active.num) return "board";
-  return isOpen(cfg, d) ? "backlog" : "archive";
+export function placeOf(cfg: Config, d: DocMeta, active: DocMeta | null, today = todayISO()): "board" | "backlog" | "archive" {
+  if (active) return d.sprint === active.num ? "board" : isOpen(cfg, d) ? "backlog" : "archive";
+  if (isOpen(cfg, d)) return "backlog";
+  if (d.sprint == null && d.closed) {
+    const days = daysSince(d.closed, today);
+    if (days >= 0 && days <= BOARD_DAYS) return "board";
+  }
+  return "archive";
+}
+
+/** Board'da görünür mü: aktif sprint varsa onun işleri; yoksa bütün açık işler ve yeni kapanmış sprintsiz işler. */
+export function onBoard(cfg: Config, d: DocMeta, active: DocMeta | null, today = todayISO()): boolean {
+  const place = placeOf(cfg, d, active, today);
+  return active ? place === "board" : place !== "archive";
 }
 
 /**

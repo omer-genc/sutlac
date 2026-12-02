@@ -68,16 +68,17 @@ When the user picks a task (or says "let's start PREFIX-N" directly, without `/t
 
 **Gates**, before writing:
 
-- If `status` is not `todo`, don't touch it. If it is already `in-progress`, continue. If it is `review`, show the `⏳` items in the last closing comment and ask: will the user try it, or is there a problem? If there is a problem and it will be fixed, change `status: review` → `in-progress` and add the finding as a dated comment. If it is `blocked`, ask whether the blocker has been lifted; don't change it yourself. If it is closed, say so and stop.
+- If `status` is not `todo`, don't touch it. If it is already `in-progress`, continue. If it is `review`, show the `⏳` items in the last closing comment and ask: will the user try it, or is there a problem? If there is a problem and it will be fixed, set the status back to `in-progress` (`bunx sutlac set`) and add the finding as a comment (`bunx sutlac comment PREFIX-N "..."`; by hand: `docs/tasks/README.md` > Comments). If it is `blocked`, ask whether the blocker has been lifted; don't change it yourself. If it is closed, say so and stop.
 - Don't pull a task opened for exploration like "let's take a look at this first"; the transition is the record of the decision to start the work.
 
-Claiming means setting the status to `in-progress`. Read the file again right before writing it (another session may have changed it), then:
+Claiming means setting the status to `in-progress`:
 
 ```bash
-# With the Edit tool, `status: todo` → `status: in-progress`, then read back what was written:
-grep '^status:' docs/tasks/PREFIX-N.md
+bunx sutlac set PREFIX-N status in-progress     # prints: PREFIX-N  status: todo → in-progress
 ```
 
+- The command writes only that line and refuses a value that is not in `docs/config.json`. Look at the old value it prints: if it is not the status you read a moment ago, another session changed the task in between; put it back and tell the user.
+- If the command is missing (older package, or the package isn't installed): read the file again right before writing it, change `status: todo` → `status: in-progress` with the Edit tool, then read back what was written (`grep '^status:' docs/tasks/PREFIX-N.md`).
 - Don't touch the body, the `sprint` field or any other field.
 - If this transition isn't made, `/task-close` can't find which task is open.
 

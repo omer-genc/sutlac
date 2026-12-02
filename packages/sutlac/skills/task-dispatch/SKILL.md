@@ -46,7 +46,7 @@ git status --short
 
 The sub-session's worktree is created from the main checkout's **last commit**. If there are uncommitted code changes the sub-session does not see them: tell the user (commit them, or are they left out on purpose). `docs/` changes are not a problem; the sub-session reads the task file from the main checkout.
 
-Claim the tasks: `status: in-progress`, as in `/task-start` Step 4 (reread the file before writing, then read it back). No commit needed.
+Claim the tasks as in `/task-start` Step 4: `bunx sutlac set PREFIX-N status in-progress` for each (look at the old value it prints). No commit needed.
 
 ## Step 4: Start the sessions
 

@@ -25,7 +25,7 @@ grep -li '<mechanism: endpoint fragment, error code, field name>' docs/tasks/PRE
 
 Show the title and status of the hits in one go: `grep -H -e '^title:' -e '^status:' <files>`.
 
-- **Open match** → don't open a new task. Add the evidence to that task: if it is a notice for another area, a dated line in `## Notes`; otherwise a comment in `## Comments`. If it changes the scope, say so in that comment.
+- **Open match** → don't open a new task. Add the evidence to that task: if it is a notice for another area, a dated line in `## Notes`; otherwise a comment (`bunx sutlac comment PREFIX-N "..."`, or the text on stdin; by hand: `docs/tasks/README.md` > Comments). If it changes the scope, say so in that comment.
 - **Partial match** → write there first, make only the uncovered remainder a new task, and state in the first line of its `## Context` which task it was split from.
 - **Closed match** → this is a regression, not the same task. Open a new task and write `Regression: PREFIX-N` in the first line.
 
@@ -83,9 +83,9 @@ After opening, state the number and the file path. Opening a task doesn't requir
 
 If the user wants to open the task by talking through the "how", the design is written **as a comment**, not in the body: the body is the durable problem definition, the design is a snapshot of one particular day and may contain file paths and symbol names. Don't write a plan, don't break it down file by file: the code changes before the task starts, and an old plan sends its reader to the wrong place.
 
-```md
-### 2026-10-25 14:10
+Pipe it to `bunx sutlac comment PREFIX-N` (the command writes the `### <date time>` heading; by hand, write that heading yourself):
 
+```md
 **Design — 2026-10-25**
 
 Behaviour and scope: ...

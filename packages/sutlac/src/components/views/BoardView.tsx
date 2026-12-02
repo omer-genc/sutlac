@@ -22,7 +22,8 @@ import { PriorityBadge, TagBadges, StatusIcon, isOpen, priorityRank } from "@/li
 import { cn } from "@/lib/utils";
 import { Meta } from "./ListView";
 
-// inci-doc BoardPage / BoardColumn / TaskCard düzeni. Board aktif sprintin işleridir; kolonlar
+// inci-doc BoardPage / BoardColumn / TaskCard düzeni. Board aktif sprintin işleridir (açık sprint
+// yoksa bütün açık işler ve yeni kapananlar; bkz. lib/filter.ts > onBoard); kolonlar
 // config'te board'da görünen durumlar. Kartı başka kolona bırakmak dosyadaki `status`u yazar (kapalı duruma geçişte
 // `closed` tarihi sunucuda dolar). md dosyalarında sıra alanı olmadığı için kolon içi sıra
 // önceliğe (kapalılarda kapanış tarihine) göredir, sürükleyerek değişmez.

@@ -15,10 +15,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { isOpen, sprintLabel } from "@/lib/display";
 import { plural } from "@/lib/utils";
 
-// inci-doc SprintHeader / StartSprintForm / FinishSprintButton karşılıkları. Sprint bir
+// inci-doc SprintHeader / StartSprintForm / FinishSprintButton karşılıkları (sprint başlatma burada bir düğme). Sprint bir
 // dosyadır (`sprints/sprint-N.md`); başlatmak onu açar, bitirmek `closed` tarihini yazar.
 
 const DAY = 86_400_000;
@@ -74,32 +75,36 @@ function FinishSprintButton({ sprint, openCount, doneCount }: { sprint: DocMeta;
   );
 }
 
-/** Aktif sprint yokken board'un boş durumu. */
-export function StartSprintForm({ next }: { next: number }) {
+/** Açık sprint yokken Board başlığındaki ikincil düğme: sprint isteğe bağlıdır, Board onsuz da çalışır. */
+export function StartSprintButton({ next }: { next: number }) {
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [end, setEnd] = useState<Date | undefined>(new Date(Date.now() + 14 * DAY));
   const start = useStartSprint();
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
-      <div>
-        <h2 className="text-xl font-semibold">No active sprint</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          The board only shows tasks in the active sprint. Start a new sprint (Sprint {next}) and pull in tasks from the backlog.
-        </p>
-      </div>
-      <form
-        className="flex w-full flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          start.mutate({ name: name.trim(), end: end ? isoDay(end.getTime()) : "" });
-        }}
-      >
-        <Input placeholder="Sprint name (optional)" value={name} onChange={(e) => setName(e.target.value)} className="h-8" />
-        <DatePicker value={end} onChange={setEnd} placeholder="Target end date (optional)" />
-        <Button type="submit" disabled={start.isPending}>
-          Start sprint
-        </Button>
-      </form>
-    </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button size="sm" variant="outline" />}>Start sprint</PopoverTrigger>
+      <PopoverContent align="end" className="w-80 gap-3 p-3">
+        <PopoverHeader>
+          <PopoverTitle>Start Sprint {next}</PopoverTitle>
+          <PopoverDescription>
+            Optional. With a sprint open, the board shows only the tasks pulled into it; the rest wait in the backlog.
+          </PopoverDescription>
+        </PopoverHeader>
+        <form
+          className="flex w-full flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start.mutate({ name: name.trim(), end: end ? isoDay(end.getTime()) : "" }, { onSuccess: () => setOpen(false) });
+          }}
+        >
+          <Input placeholder="Sprint name (optional)" value={name} onChange={(e) => setName(e.target.value)} className="h-8" />
+          <DatePicker value={end} onChange={setEnd} placeholder="Target end date (optional)" />
+          <Button type="submit" size="sm" disabled={start.isPending}>
+            Start sprint
+          </Button>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }

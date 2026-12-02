@@ -14,7 +14,10 @@ bunx sutlac                                            # UI on :4400
 | `sutlac init` | Creates the `docs/` skeleton (`--prefix`, `--title`, `--dir`) |
 | `sutlac list` | Open tasks, one per line (`--all`, `--tag`, `--json`) |
 | `sutlac next` | Next task number |
-| `sutlac check` | Verifies that paths and image links mentioned in your docs exist in the repo |
+| `sutlac brief` | A few lines for the start of a session: active sprint, started tasks, how many are waiting. The session-start hook prints it |
+| `sutlac set` | Writes one field of a task: `sutlac set KES-12 status in-progress`. Fields: `status`, `priority`, `sprint` (`<n>` or `none`), `tags` (`a,b` or `none`). Values are checked against `config.json`; a closed status fills in the `closed` date |
+| `sutlac comment` | Appends a comment to a task under a date-time heading: `sutlac comment KES-12 "text"`, or the text on stdin |
+| `sutlac check` | Verifies that paths and image links mentioned in your docs exist in the repo, and that task and sprint files are well-formed (valid values, dates, sections) |
 | `sutlac skills` | Copies the skills and hooks into `.claude/` (`--no-hooks`, `--to`) |
 
 The skills (`task-open`, `task-start`, `task-dispatch`, `task-work`, `task-collect`, `task-close`) cover a task's whole life: open, start, hand out to parallel worktree sessions, do, collect, close with evidence. They also install as a Claude Code plugin:

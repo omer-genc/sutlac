@@ -43,7 +43,7 @@ Valid values (tags, statuses, priorities) and the custom fields that can be adde
 
 ## Comments
 
-Comments are in the `## Comments` section at the very end of the file; each comment starts with a `### date time` heading (no author is kept). The UI shows this section separately from the editor; it can also be added by hand:
+Comments are in the `## Comments` section at the very end of the file; each comment starts with a `### date time` heading (no author is kept). The UI shows this section separately from the editor. From the command line `bunx sutlac comment <task> "text"` (or the text on stdin) appends one; it can also be added by hand:
 
 ```md
 ## Comments

@@ -15,10 +15,10 @@ import { BoardView, boardOrder } from "@/components/views/BoardView";
 import { DocsPage } from "@/components/views/DocsPage";
 import { Filters } from "@/components/views/Filters";
 import { ListView, groupTasks } from "@/components/views/ListView";
-import { SprintHeader, StartSprintForm } from "@/components/views/SprintControls";
+import { SprintHeader, StartSprintButton } from "@/components/views/SprintControls";
 import { SprintsPage } from "@/components/views/SprintsPage";
 import { isOpen, sprintLabel } from "@/lib/display";
-import { activeSprint, matchesTask, placeOf, sortTasks } from "@/lib/filter";
+import { activeSprint, matchesTask, onBoard, placeOf, sortTasks, todayISO } from "@/lib/filter";
 import { useViewState, type Page, type ViewState } from "@/lib/url";
 import { cn, plural } from "@/lib/utils";
 
@@ -61,13 +61,15 @@ function Shell() {
     if (docs.some((d) => d.path === h)) openDoc(h);
   }, [docs.length]);
 
-  const place = (d: (typeof tasks)[number]) => (cfg ? placeOf(cfg, d, active) : "backlog");
+  // Sprintsiz Board'da kapanan iş birkaç gün kalır; yer hesabı bugüne bağlıdır.
+  const today = todayISO();
+  const place = (d: (typeof tasks)[number]) => (cfg ? placeOf(cfg, d, active, today) : "backlog");
   const filtered = useMemo(() => (cfg ? tasks.filter((d) => matchesTask(cfg, st, d)) : []), [cfg, st, tasks]);
-  const board = useMemo(() => filtered.filter((d) => place(d) === "board"), [filtered, active]);
-  const backlog = useMemo(() => filtered.filter((d) => place(d) === "backlog"), [filtered, active]);
+  const board = useMemo(() => (cfg ? filtered.filter((d) => onBoard(cfg, d, active, today)) : []), [cfg, filtered, active, today]);
+  const backlog = useMemo(() => filtered.filter((d) => place(d) === "backlog"), [filtered, active, today]);
   const archive = useMemo(
     () => (cfg ? sortTasks(cfg, "num-desc", filtered.filter((d) => place(d) === "archive")).sort((a, b) => (b.closed ?? "").localeCompare(a.closed ?? "")) : []),
-    [filtered, active],
+    [filtered, active, today],
   );
   const all = useMemo(() => (cfg ? sortTasks(cfg, st.sort, filtered) : []), [cfg, filtered, st.sort]);
 
@@ -119,11 +121,11 @@ function Shell() {
   if (!cfg) return null;
 
   const counts: Partial<Record<Page, number>> = {
-    board: active ? tasks.filter((d) => d.sprint === active.num).length : undefined,
-    backlog: tasks.filter((d) => placeOf(cfg, d, active) === "backlog").length,
+    board: tasks.filter((d) => onBoard(cfg, d, active, today)).length,
+    backlog: tasks.filter((d) => placeOf(cfg, d, active, today) === "backlog").length,
     tasks: tasks.filter((d) => isOpen(cfg, d)).length,
     sprints: sprints.length || undefined,
-    archive: tasks.filter((d) => placeOf(cfg, d, active) === "archive").length,
+    archive: tasks.filter((d) => placeOf(cfg, d, active, today) === "archive").length,
     docs: docs.filter((d) => d.kind === "doc").length,
   };
   const taskPage = ["board", "backlog", "tasks", "archive"].includes(st.page);
@@ -190,7 +192,8 @@ function Shell() {
               {st.page === "board" && active && (
                 <SprintHeader sprint={active} tasks={tasks.filter((d) => d.sprint === active.num)} cfg={cfg} onOpen={() => go("sprints", { sprint: active.num })} />
               )}
-              {st.page !== "board" && <span className="text-xs text-muted-foreground">{shownCount} {plural(shownCount, "task")}</span>}
+              {(st.page !== "board" || !active) && <span className="text-xs text-muted-foreground">{shownCount} {plural(shownCount, "task")}</span>}
+              {st.page === "board" && !active && <StartSprintButton next={Math.max(0, ...sprints.map((s) => s.num ?? 0)) + 1} />}
               {st.page === "tasks" && (
                 <Button size="sm" onClick={() => setNewTask(true)} title="New task (c)">
                   <Plus /> New task
@@ -200,16 +203,11 @@ function Shell() {
           </div>
         )}
         <div className={cn("min-h-0 flex-1", st.page === "board" || st.page === "docs" || st.page === "backlog" ? "overflow-hidden" : "overflow-y-auto")}>
-          {st.page === "board" &&
-            (active ? (
-              <BoardView cfg={cfg} list={board} selected={task} onOpen={openTask} onNew={() => setNewTask(true)} />
-            ) : (
-              <StartSprintForm next={Math.max(0, ...sprints.map((s) => s.num ?? 0)) + 1} />
-            ))}
+          {st.page === "board" && <BoardView cfg={cfg} list={board} selected={task} onOpen={openTask} onNew={() => setNewTask(true)} />}
           {st.page === "backlog" && <BacklogPage cfg={cfg} list={backlog} active={active} onOpen={openTask} onNew={() => setNewTask(true)} />}
           {st.page === "tasks" && <ListView cfg={cfg} groups={groupTasks(cfg, st.group, all)} selected={task} onOpen={openTask} />}
           {st.page === "archive" && (
-            <ListView cfg={cfg} groups={groupTasks(cfg, "closed", archive)} selected={task} onOpen={openTask} empty="No tasks in the archive. Closed tasks move here once their sprint is finished." />
+            <ListView cfg={cfg} groups={groupTasks(cfg, "closed", archive)} selected={task} onOpen={openTask} empty="No tasks in the archive. Closed tasks move here once their sprint is finished; without a sprint, a week after they are closed." />
           )}
           {st.page === "sprints" && <SprintsPage cfg={cfg} docs={docs} selected={st.sprint} onSelect={(n) => set({ sprint: n })} onOpenTask={openTask} onOpenDoc={openDoc} />}
           {st.page === "docs" && <DocsPage cfg={cfg} docs={docs} selected={st.doc} onSelect={(p) => set({ doc: p })} onOpenDoc={openDoc} />}

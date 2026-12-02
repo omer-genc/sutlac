@@ -9,10 +9,13 @@
  * kendi belgesinde o klasöre, başka belgede bağlamdan anlaşılan alt projeye göre aranır (bkz. checkPaths).
  * Git'in yok saydığı klasörlere (`data/`, `dist/`) giden yollar denetlenmez.
  * Bilerek repoda olmayan yollar `docs/.checkignore` dosyasına satır satır yazılır (`#` yorum).
+ *
+ * Ayrıca iş ve sprint dosyalarının biçimini denetler (bkz. format.ts).
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Glob } from "bun";
+import { type Problem, checkFormat } from "./format";
 
 export type Finding = { file: string; line: number; path: string };
 
@@ -125,7 +128,7 @@ export function checkImages(repo: string, file: string, text: string, ignore: Re
 }
 
 /** `docsRel`: docs klasörünün repo köküne göre yolu (`docs`). */
-export function runCheck(repo: string, docsRel: string): { findings: Finding[]; files: number; docs: number } {
+export function runCheck(repo: string, docsRel: string): { findings: Finding[]; problems: Problem[]; files: number; docs: number; records: number } {
   const ignoreFile = join(repo, docsRel, ".checkignore");
   const ignore = new Set(
     existsSync(ignoreFile)
@@ -139,5 +142,6 @@ export function runCheck(repo: string, docsRel: string): { findings: Finding[]; 
   const subs = scan("**/CLAUDE.md").map((f) => dirname(f)).filter((d) => d !== ".");
   for (const f of [...files].sort()) findings.push(...checkPaths(repo, f, readFileSync(join(repo, f), "utf8"), ignore, subs));
   for (const f of [...docFiles].sort()) findings.push(...checkImages(repo, f, readFileSync(join(repo, f), "utf8"), ignore));
-  return { findings, files: files.size, docs: docFiles.size };
+  const { problems, count } = checkFormat(repo, docsRel);
+  return { findings, problems, files: files.size, docs: docFiles.size, records: count };
 }
