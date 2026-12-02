@@ -4,6 +4,7 @@
  * sayı olarak yazılır; çıktı açık iş sayısından bağımsız olarak kısa kalır.
  */
 import type { Config } from "./config";
+import { openRefs, waitingOn } from "./deps";
 import type { DocMeta } from "./docs";
 
 /** Tek tek yazılan iş sayısının üst sınırı; fazlası sayı olarak anılır. */
@@ -32,6 +33,9 @@ export function brief(docs: readonly DocMeta[], cfg: Config): string {
     for (const d of started.slice(0, BRIEF_MAX)) lines.push(`- ${d.ref} [${d.status}] ${d.title}`);
     if (started.length > BRIEF_MAX) lines.push(`- … ${started.length - BRIEF_MAX} more`);
   } else lines.push("Started: none.");
-  lines.push(`Not started (${first}): ${inSprint} in the sprint, ${waiting.length - inSprint} in the backlog. Full list: \`bunx sutlac list\`.`);
+  const refs = openRefs(cfg, docs);
+  const blocked = waiting.filter((d) => waitingOn(d, refs).length).length;
+  const ready = `${waiting.length - blocked} ready to start${blocked ? `, ${blocked} waiting for another task` : ""}`;
+  lines.push(`Not started (${first}): ${inSprint} in the sprint, ${waiting.length - inSprint} in the backlog; ${ready}. Lists: \`bunx sutlac list\`, \`bunx sutlac list --ready\`.`);
   return lines.join("\n");
 }

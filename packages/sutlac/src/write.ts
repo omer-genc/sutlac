@@ -8,7 +8,7 @@ import type { Config } from "./config";
 import { parseFrontmatter } from "./docs";
 import { type FieldValue, setFields, withClosed } from "./edit";
 
-export const SETTABLE = ["status", "priority", "sprint", "tags"] as const;
+export const SETTABLE = ["status", "priority", "sprint", "tags", "after"] as const;
 export type Settable = (typeof SETTABLE)[number];
 
 const show = (v: string | string[] | undefined) => {
@@ -19,7 +19,9 @@ const oneOf = (ids: string[]) => (ids.length ? ids.join(", ") : "(none defined)"
 
 /**
  * Tek alanı yazar. `raw`: `status`/`priority` için id; `sprint` için numara, boş ya da `none` (backlog);
- * `tags` için virgülle ayrılmış id'ler, boş ya da `none` (etiketsiz).
+ * `tags` için virgülle ayrılmış id'ler, boş ya da `none` (etiketsiz); `after` için virgülle ayrılmış iş
+ * numaraları, boş ya da `none` (bağımlılık yok).
+ * `ctx`: dosya sisteminden gelen bilgi; `ref` işin kendi numarasıdır (kendini bekleyemez).
  * `changes`: yazılan her alanın eski ve yeni değeri (durum kapanınca `closed` de buradadır).
  */
 export function setTaskField(
@@ -27,8 +29,9 @@ export function setTaskField(
   cfg: Config,
   field: string,
   raw: string,
-  sprintExists: (n: number) => boolean,
+  ctx: { sprintExists?: (n: number) => boolean; taskExists?: (ref: string) => boolean; ref?: string } = {},
 ): { out: string; changes: string[] } {
+  const sprintExists = ctx.sprintExists ?? (() => false);
   if (!(SETTABLE as readonly string[]).includes(field)) {
     throw new Error(`cannot set "${field}"; settable fields: ${SETTABLE.join(", ")}`);
   }
@@ -46,6 +49,15 @@ export function setTaskField(
       if (!sprintExists(Number(value))) throw new Error(`sprint ${value} does not exist (sprints/sprint-${value}.md)`);
       next = value;
     }
+  } else if (field === "after") {
+    const refs = empty ? [] : [...new Set(value.split(",").map((t) => t.trim()).filter(Boolean))];
+    const shape = new RegExp(`^${cfg.prefix}-\\d+$`);
+    for (const r of refs) {
+      if (!shape.test(r)) throw new Error(`"${r}" is not a task number (expected ${cfg.prefix}-N)`);
+      if (r === ctx.ref) throw new Error(`${r} cannot come after itself`);
+      if (!(ctx.taskExists ?? (() => false))(r)) throw new Error(`${r} does not exist`);
+    }
+    next = refs.length ? refs : null;
   } else {
     const tags = empty ? [] : value.split(",").map((t) => t.trim()).filter(Boolean);
     const ids = cfg.tags.map((t) => t.id);

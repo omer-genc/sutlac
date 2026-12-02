@@ -12,7 +12,7 @@ test("arama katlaması Türkçe ve İngilizce büyük harfleri aynı yere indiri
 
 const cfg = DEFAULT_CONFIG;
 const task = (over: Partial<DocMeta>): DocMeta => ({
-  path: "tasks/KES-1", kind: "task", title: "", num: 1, ref: "KES-1", status: "todo", tags: [], priority: null, sprint: null,
+  path: "tasks/KES-1", kind: "task", title: "", num: 1, ref: "KES-1", status: "todo", tags: [], priority: null, sprint: null, after: [],
   created: null, closed: null, source: null, start: null, end: null, carried: [], todos: { done: 0, total: 0 },
   comments: 0, updated: 0, fields: {}, ...over,
 });

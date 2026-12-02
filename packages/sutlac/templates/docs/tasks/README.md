@@ -22,6 +22,7 @@ status: todo          # {{DOCS}}/config.json > statuses
 tags: []              # {{DOCS}}/config.json > tags
 priority: normal      # {{DOCS}}/config.json > priorities
 sprint: 3             # empty: backlog (see {{DOCS}}/sprints/README.md)
+after:                # tasks that must be finished first: [{{PREFIX}}-3, {{PREFIX}}-5]; empty: none
 created: 2026-01-15
 closed:
 ---
@@ -58,7 +59,8 @@ Comment text (markdown). It uses no `## ` heading and no line of the form `### <
 ## Queries
 
 ```bash
-bunx sutlac list                                                  # open tasks: task|status|priority|tags|sprint|title|comments|last comment
+bunx sutlac list                                                  # open tasks: task|status|priority|tags|sprint|title|comments|last comment|waits for
+bunx sutlac list --ready                                          # not started and not waiting for an open task
 bunx sutlac list --tag api                                        # a tag's open tasks
 grep -l '^status: review' {{DOCS}}/tasks/{{PREFIX}}-*.md          # waiting to be tried
 grep -H '^title:' {{DOCS}}/tasks/{{PREFIX}}-*.md                  # title list
@@ -70,5 +72,6 @@ grep -l '^sprint: 3$' {{DOCS}}/tasks/{{PREFIX}}-*.md              # tasks in Spr
 - Before opening a task, existing tasks are searched; if there is a match, no new task is opened and the evidence is added there. `## Context` and `## Acceptance` describe the behaviour in product language; file paths and symbol names go stale and stay in `## Notes` or in a comment. Details: `/task-open`.
 - The Acceptance section is a numbered list (not checkboxes); at closing each item is marked with evidence (`/task-close`).
 - A note that affects another area (app, package) answers three questions: **what changed**, **why it matters**, **what needs to be done**. "Not affected" is a valid answer; it is written in the note and that is that.
+- Order between tasks is written in `after` (`after: [{{PREFIX}}-3]`, or `bunx sutlac set {{PREFIX}}-12 after {{PREFIX}}-3`): this task cannot be tried before those are finished. While one of them is open the task waits: it is marked on the Board and left out of `bunx sutlac list --ready`. When the other task is closed, nothing has to be edited. Use it only for real order; "related" is a `Related: {{PREFIX}}-N` line in the Context. The optional line can be left out of the file.
 - Status flow: `todo` → `in-progress` → `review` → `done`. `review`: the code is finished and committed, the checks are green; Acceptance still has to be tried in the real environment or is waiting for the user's approval. Once the user has tried it they drag it to `done` on the board; if a problem turns up, the task goes back to `in-progress`. `/task-close` applies the rule.
 - When a task is finished, `status: done` and the `closed` date are written (the UI writes the closing date itself). Lasting knowledge goes to `{{DOCS}}/knowledge/`, a decision made goes to `{{DOCS}}/decisions/`.

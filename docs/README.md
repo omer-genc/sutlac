@@ -32,9 +32,9 @@ Task and doc text is edited in the editor; on save, unchanged paragraphs, lists 
 ## Command line
 
 ```bash
-bunx sutlac list          # open tasks, one task per line (--all, --tag <tag>, --json)
+bunx sutlac list          # open tasks, one task per line (--all, --tag <tag>, --ready, --json)
 bunx sutlac next          # the next task number
-bunx sutlac set SUT-12 status in-progress    # one field: status, priority, sprint <n|none>, tags <a,b|none>
+bunx sutlac set SUT-12 status in-progress    # one field: status, priority, sprint <n|none>, tags <a,b|none>, after <SUT-3,SUT-5|none>
 bunx sutlac comment SUT-12 "text"            # a comment at the end of the task (or the text on stdin)
 bunx sutlac check         # paths and image links in the docs exist in the repo; task and sprint files are well-formed
 ```

@@ -17,10 +17,12 @@ import { Filters } from "@/components/views/Filters";
 import { ListView, groupTasks } from "@/components/views/ListView";
 import { SprintHeader, StartSprintButton } from "@/components/views/SprintControls";
 import { SprintsPage } from "@/components/views/SprintsPage";
+import { openRefs, waitingOn } from "./deps";
 import { isOpen, sprintLabel } from "@/lib/display";
 import { activeSprint, matchesTask, onBoard, placeOf, sortTasks, todayISO } from "@/lib/filter";
 import { useViewState, type Page, type ViewState } from "@/lib/url";
 import { cn, plural } from "@/lib/utils";
+import { WaitingProvider } from "@/lib/waiting";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 
@@ -45,6 +47,17 @@ function Shell() {
   const tasks = useMemo(() => docs.filter((d) => d.kind === "task"), [docs]);
   const sprints = useMemo(() => docs.filter((d) => d.kind === "sprint"), [docs]);
   const active = useMemo(() => activeSprint(docs), [docs]);
+  // Beklediği iş hâlâ açık olan işler (`after:`); kartlar ve satırlar işaret gösterir.
+  const waiting = useMemo(() => {
+    const map = new Map<string, string[]>();
+    if (!cfg) return map;
+    const open = openRefs(cfg, tasks);
+    for (const d of tasks) {
+      const refs = isOpen(cfg, d) ? waitingOn(d, open) : [];
+      if (refs.length) map.set(d.path, refs);
+    }
+    return map;
+  }, [cfg, tasks]);
 
   /** Bir belgeyi türüne göre açar: iş diyalogda, sprint ve doküman kendi sayfasında. */
   const openDoc = (path: string) => {
@@ -132,6 +145,7 @@ function Shell() {
   const shownCount = { board: board.length, backlog: backlog.length, tasks: all.length, archive: archive.length }[st.page as "board"];
 
   return (
+    <WaitingProvider value={waiting}>
     <div className="flex h-svh bg-sidebar">
       <Sidebar page={st.page} counts={counts} sprints={sprints} openSprint={st.sprint} onGo={(p) => go(p, { sprint: null })} onOpenSprint={(n) => go("sprints", { sprint: n })} />
       <main className="m-0 flex min-w-0 flex-1 flex-col overflow-hidden bg-background md:my-2 md:mr-2 md:rounded-xl md:shadow-sm">
@@ -218,6 +232,7 @@ function Shell() {
         doc={task ? taskDoc : undefined}
         cfg={cfg}
         sprints={sprints}
+        tasks={tasks}
         onClose={() => openTask(null)}
         onOpenDoc={openDoc}
         onOpenSprint={(n) => {
@@ -241,6 +256,7 @@ function Shell() {
       )}
       <Toaster richColors />
     </div>
+    </WaitingProvider>
   );
 }
 

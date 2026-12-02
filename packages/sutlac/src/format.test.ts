@@ -107,3 +107,22 @@ test("yorum bölümünden sonra gelen başlık bulunur; kod bloğundaki ve Türk
     }),
   ).toEqual(["tasks/KES-1.md:24 `## Notes` comes after the comments section (line 18); the comments section must be the last one"]);
 });
+
+test("after: var olmayan iş, işin kendisi ve döngü bulunur; düzgün sıra ve eski After satırı bulgu üretmez", () => {
+  const old = "## Context\nAfter: KES-1\n\nMetin.\n\n## Acceptance\n1. Bir iddia.\n";
+  expect(
+    repoWith({
+      "docs/tasks/KES-1.md": task("KES-1", {}),
+      "docs/tasks/KES-2.md": task("KES-2", { after: "[KES-1]" }),
+      "docs/tasks/KES-3.md": task("KES-3", {}, old),
+      "docs/tasks/KES-4.md": task("KES-4", { after: "[KES-404, KES-4]" }),
+      "docs/tasks/KES-5.md": task("KES-5", { after: "[KES-6]" }),
+      "docs/tasks/KES-6.md": task("KES-6", { after: "KES-5" }),
+    }),
+  ).toEqual([
+    "tasks/KES-4.md:10 after lists KES-404, which does not exist",
+    "tasks/KES-4.md:10 after lists the task itself (KES-4)",
+    "tasks/KES-5.md:10 after forms a cycle: KES-5 → KES-6 → KES-5",
+    "tasks/KES-6.md:10 after forms a cycle: KES-5 → KES-6 → KES-5",
+  ]);
+});

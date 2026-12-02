@@ -7,6 +7,8 @@ argument-hint: "PREFIX-A PREFIX-B [PREFIX-C]"
 # Hand tasks out to parallel sessions
 
 > **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+>
+> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `review`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
 
 This skill runs in the **main checkout** (outside a worktree); if `.git` is a file you are in a worktree, stop.
 
@@ -15,6 +17,7 @@ This skill runs in the **main checkout** (outside a worktree); if `.git` is a fi
 For each `PREFIX-N`, read the file from start to finish: `## Context`, `## Acceptance`, `## To-do`, `## Notes`, `## Comments`. The gates are the same as `/task-start` Step 4:
 
 - A task that is `todo` or already `in-progress` is handed out. A `review`, `blocked` or closed task is not; say why.
+- A task that waits for an open task (its `after` field; the `waits for` column of `bunx sutlac list`) is not handed out, and two tasks one of which comes after the other are never handed out together: the later one starts from a branch that does not have the earlier one's work. `bunx sutlac list --ready` gives the candidates. Hand out the earlier one, and the later one after it is collected.
 - If there is no Acceptance section, or it is not observable, do not hand the task out: the sub-session cannot know what to collect evidence against. Write it with the user first.
 - A task that needs a design decision and has not been discussed with the user (two readings lead to different work) is discussed here, or a design comment is written; the sub-session can ask the user, but that question splits the user between two windows.
 
@@ -84,7 +87,15 @@ If a sub-session gets stuck (`Status: stuck`) or asks a question, answer that se
 
 ## Rules
 
-- Runs in the main checkout; task status and comments are written only here.
+### Record rules (hold in every project)
+
+- Task status and comments are written only in the main checkout.
 - A task without Acceptance is not handed out.
+
+### Defaults (the root `CLAUDE.md` may say otherwise)
+
+- One worktree session per task, on its own branch.
 - Two tasks touching the same files are not handed out in parallel; if the user wants it knowingly, the merge cost is stated.
+- A task that comes after an open task (`after`) waits until that one is collected.
+- A sub-session runs on the model a tier cheaper than the main session's (Step 4).
 - No push; the sub-sessions' branches are brought into main with `/task-collect`.

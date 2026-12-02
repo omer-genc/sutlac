@@ -9,6 +9,7 @@ import {
   Flag,
   FlagBanner,
   Folder,
+  Hourglass,
   Link as LinkIcon,
   ListChecks,
   Tag,
@@ -30,7 +31,7 @@ import { TagPicker } from "./TagPicker";
 // yazılır; dosya dışarıda değişirse SSE ile yenilenir.
 
 const NONE = "__none"; // Radix Select boş değer kabul etmiyor
-const KNOWN = new Set(["id", "title", "status", "tags", "priority", "sprint", "created", "closed", "source"]);
+const KNOWN = new Set(["id", "title", "status", "tags", "priority", "sprint", "created", "closed", "source", "after"]);
 const norm = (s: string) => s.replace(/[ \t]+$/gm, "").trim();
 export const fmtTime = (ms: number) => new Date(ms).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 
@@ -228,12 +229,16 @@ export function TaskProps({
   doc,
   cfg,
   sprints,
+  tasks,
   onOpenSprint,
+  onOpenDoc,
 }: {
   doc: FullDoc;
   cfg: Config;
   sprints: DocMeta[];
+  tasks: DocMeta[];
   onOpenSprint: (num: number) => void;
+  onOpenDoc: (path: string) => void;
 }) {
   const patchDoc = usePatchDoc();
   const patch = (p: Patch) => patchDoc.mutate([doc.path, p]);
@@ -296,6 +301,36 @@ export function TaskProps({
           )}
         </PropertyRow>
       ))}
+      {doc.after.length > 0 && (
+        // Bu işten önce bitmesi gereken işler (`after:`); açık olanlar işi bekletir.
+        <PropertyRow icon={<Hourglass className="size-4" />} label="After">
+          <div className="flex w-full min-w-0 flex-col gap-0.5 py-1">
+            {doc.after.map((ref) => {
+              const t = tasks.find((x) => x.ref === ref);
+              if (!t) {
+                return (
+                  <span key={ref} className="px-2 py-0.5 text-sm text-muted-foreground" title="This task does not exist">
+                    {ref} (missing)
+                  </span>
+                );
+              }
+              return (
+                <button
+                  key={ref}
+                  type="button"
+                  className="flex min-w-0 items-center gap-2 rounded px-2 py-0.5 text-left text-sm hover:bg-muted"
+                  title={`${cfg.statuses.find((s) => s.id === t.status)?.label ?? t.status ?? ""}: ${t.title}`}
+                  onClick={() => onOpenDoc(t.path)}
+                >
+                  <StatusIcon cfg={cfg} status={t.status} />
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{ref}</span>
+                  <span className={cn("min-w-0 truncate", cfg.statuses.find((s) => s.id === t.status)?.closed && "text-muted-foreground line-through")}>{t.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </PropertyRow>
+      )}
       {doc.todos.total > 0 && (
         <PropertyRow icon={<ListChecks className="size-4" />} label="To-dos">
           <div className="w-full px-2">

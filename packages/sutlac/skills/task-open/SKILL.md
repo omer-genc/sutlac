@@ -7,6 +7,8 @@ argument-hint: "[short description, in your own words]"
 # Open a task
 
 > **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+>
+> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `review`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
 
 A task is read months after it was found, by someone who wasn't there, after the code around it has changed. Write for that reader.
 
@@ -36,10 +38,10 @@ Tell the user in one sentence which searches you ran and what came up. A search 
 Problems that can be fixed separately and verified independently of each other are separate tasks. Symptoms that come from a single root behaviour are one task. If undecided, pick the thin task: a thick task with two of its three criteria passing neither closes nor goes back.
 
 - If more than one area (app, package) carries the same change, it is one task with all the tags: `tags: [api, web]`. A separate task per area only if the work will really be done at separate times.
-- When splitting, open the blocker first and write `After: PREFIX-N` in the Context of the one that follows. Use this line only for real ordering (B can't be tried before A is finished); to say "related", use `Related: PREFIX-N`.
+- When splitting, open the blocker first and record the order on the one that follows, in its `after` field: `bunx sutlac set PREFIX-M after PREFIX-N` (by hand: `after: [PREFIX-N]` in the frontmatter). Use it only for real ordering (B can't be tried before A is finished): a task whose `after` lists an open task is left out of `bunx sutlac list --ready` and is not handed out in parallel with it. To say "related", write `Related: PREFIX-N` in the Context instead.
 - Each piece is a separate task and needs the Step 1 search separately.
 
-**A second pair of eyes first on a big task.** If the task brings a new screen, table, app or sync, changes more than one area, or will take longer than a few days, have a sub-agent critique the proposal and what Step 1 found before you write it (if the project has an agent for critique or architecture under `.claude/agents/`, that one; otherwise a general sub-agent: "is this task needed, can it be made smaller, who will use it?"). Show its verdict (including "Shrink it" and "Drop it") to the user; the user decides. It is not called for a bug fix or a small task. If the solution has more than one serious option, the comparison goes into the design comment in Step 5.
+**A second pair of eyes first on a big task** (a default). If the task brings a new screen, table, app or sync, changes more than one area, or will take longer than a few days, have a sub-agent critique the proposal and what Step 1 found before you write it (if the project has an agent for critique or architecture under `.claude/agents/`, that one; otherwise a general sub-agent: "is this task needed, can it be made smaller, who will use it?"). Show its verdict (including "Shrink it" and "Drop it") to the user; the user decides. It is not called for a bug fix or a small task. If the solution has more than one serious option, the comparison goes into the design comment in Step 5.
 
 ## Step 3: Write
 
@@ -109,7 +111,17 @@ The same rule in this skill and in `/task-start`:
 
 ## Rules
 
-- No task without a search; no new task if there is a match.
+### Record rules (hold in every project)
+
+- No task without a search; no new task if there is a match. The search is reported.
 - Context and Acceptance describe behaviour; file paths stay in Notes and in the design comment.
 - Acceptance items are observable claims.
+- A design is a comment, not part of the body.
+
+### Defaults (the root `CLAUDE.md` may say otherwise)
+
+- A task the user did not ask for is shown and approved before the file is written (Step 4).
 - A task opened for someone else is `todo` and has no sprint.
+- A big task gets a sub-agent's critique before it is written (Step 2).
+- The commit that carries the task file is shown and approved first (Step 4).
+- The design comment follows the template in Step 5.

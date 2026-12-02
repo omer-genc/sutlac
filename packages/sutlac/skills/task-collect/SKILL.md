@@ -7,6 +7,8 @@ argument-hint: "PREFIX-N"
 # Collect a sub-session's work
 
 > **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+>
+> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `review`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
 
 This skill runs in the **main checkout**.
 
@@ -36,6 +38,8 @@ git diff --stat main...<branch>
 - If the project has review agents that look at a diff (`.claude/agents/`), a large task can be given to them (optional).
 
 ## Step 3: Bring into main (with approval)
+
+This step is a default. If the root `CLAUDE.md` names another route for a branch (a pull request, a merge commit, a squash), take that route instead of the commands below and do not merge locally: push or open the pull request only as far as `CLAUDE.md` or the user allows, and stop there if the next move needs their yes. Steps 4 to 6 still apply: run the checks on the branch, and close the task once the branch has reached main; until then it moves to `review` with a comment saying what it waits for.
 
 Below, `main` is the project's main branch (if it has a different name, use that). Show the user the commit list and ask: "Shall I bring the n commits of PREFIX-N into main?" No merge without approval.
 
@@ -84,6 +88,13 @@ Ask the user; if they approve:
 
 ## Rules
 
+### Record rules (hold in every project)
+
 - The report is a statement; the diff and the check output are evidence.
-- Bringing into main and committing happen with the user's approval; no push.
+- The task is closed by the bar of `/task-close`: checks green, evidence for each Acceptance item.
 - The worktree is not deleted before the findings are opened as tasks: the report goes away with the worktree.
+
+### Defaults (the root `CLAUDE.md` may say otherwise)
+
+- The branch reaches main by a rebase and a fast-forward (Step 3).
+- Bringing into main and committing happen with the user's approval; no push.

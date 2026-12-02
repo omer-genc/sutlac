@@ -28,7 +28,7 @@ export type Config = {
 };
 
 /** Görüntüleyicinin kendisinin yönettiği frontmatter alanları; özel alan adı olamaz. */
-export const RESERVED = ["id", "title", "status", "tags", "priority", "created", "closed", "source"];
+export const RESERVED = ["id", "title", "status", "tags", "priority", "created", "closed", "source", "after"];
 
 export const DEFAULT_CONFIG: Config = {
   title: "Docs",

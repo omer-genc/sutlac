@@ -1,15 +1,23 @@
-import { ChatCircle, ListChecks } from "@phosphor-icons/react";
+import { ChatCircle, Hourglass, ListChecks } from "@phosphor-icons/react";
 import type { Config, DocMeta } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
 import { Dot, PriorityBadge, TagBadges, StatusIcon, isOpen, tagOf } from "@/lib/display";
 import type { ViewState } from "@/lib/url";
 import { cn } from "@/lib/utils";
+import { useWaiting } from "@/lib/waiting";
 
 // inci-doc Backlog listesi düzeni: gruplar başlık + sayı, satırlar çerçeveli kartta.
 
 export function Meta({ d }: { d: DocMeta }) {
+  const waiting = useWaiting(d.path);
   return (
     <>
+      {waiting.length > 0 && (
+        <span className="flex items-center gap-1 text-[11px] text-label-amber tabular-nums" title={`Waits for ${waiting.join(", ")} (after)`}>
+          <Hourglass className="size-3.5" />
+          {waiting.length === 1 ? waiting[0] : waiting.length}
+        </span>
+      )}
       {d.todos.total > 0 && (
         <span className="flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums" title="To-dos">
           <ListChecks className="size-3.5" />

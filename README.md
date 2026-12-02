@@ -33,12 +33,12 @@ The package has no runtime dependencies; it only needs [Bun](https://bun.sh). To
 | --- | --- |
 | `sutlac` | Opens the UI (`--port`, `--no-open`, `--dir <docs>`) |
 | `sutlac init` | Creates the `docs/` skeleton (`--prefix`, `--title`, `--dir`) |
-| `sutlac list` | Open tasks, one per line (`--all`, `--tag`, `--json`) |
+| `sutlac list` | Open tasks, one per line (`--all`, `--tag`, `--json`). The last column lists the open tasks each one waits for (its `after` field); `--ready` gives only the tasks that are not started and wait for nothing |
 | `sutlac next` | Next task number |
 | `sutlac brief` | A few lines for the start of a session: active sprint, started tasks, how many are waiting. The session-start hook prints it |
-| `sutlac set` | Writes one field of a task: `sutlac set KES-12 status in-progress`. Fields: `status`, `priority`, `sprint` (`<n>` or `none`), `tags` (`a,b` or `none`). Values are checked against `config.json`; a closed status fills in the `closed` date |
+| `sutlac set` | Writes one field of a task: `sutlac set KES-12 status in-progress`. Fields: `status`, `priority`, `sprint` (`<n>` or `none`), `tags` (`a,b` or `none`), `after` (`KES-3,KES-5` or `none`: the tasks that must be finished first). Values are checked against `config.json`; a closed status fills in the `closed` date |
 | `sutlac comment` | Appends a comment to a task under a date-time heading: `sutlac comment KES-12 "text"`, or the text on stdin |
-| `sutlac check` | Verifies that paths and image links mentioned in your docs exist in the repo. In a monorepo, a folder with its own `CLAUDE.md` is a sub-project: a relative path such as `src/x.ts` resolves against the sub-project the doc belongs to or is talking about. Paths into git-ignored folders are skipped; list intentional exceptions in `docs/.checkignore`. Also checks that task and sprint files are well-formed: `status`, `priority` and `tags` are values from `config.json`, the `closed` date agrees with the status, `id` matches the file name, `sprint` points at an existing sprint, at most one sprint is open, a task that is `in-progress` or `review` has a numbered `## Acceptance` item, and the comments section is the last one |
+| `sutlac check` | Verifies that paths and image links mentioned in your docs exist in the repo. In a monorepo, a folder with its own `CLAUDE.md` is a sub-project: a relative path such as `src/x.ts` resolves against the sub-project the doc belongs to or is talking about. Paths into git-ignored folders are skipped; list intentional exceptions in `docs/.checkignore`. Also checks that task and sprint files are well-formed: `status`, `priority` and `tags` are values from `config.json`, the `closed` date agrees with the status, `id` matches the file name, `sprint` points at an existing sprint, at most one sprint is open, a task that is `in-progress` or `review` has a numbered `## Acceptance` item, `after` lists existing tasks and forms no cycle, and the comments section is the last one |
 | `sutlac skills` | Copies the skills and hooks into `.claude/` (`--no-hooks`, `--to`) |
 
 ### Skills
@@ -67,7 +67,32 @@ Two ways to install them; don't use both (the skills would show up twice):
 | `task-collect` | Review the sub-session's branch, merge it with approval, file its findings as tasks |
 | `task-close` | Close with evidence (`done` or `review`) and update decision and knowledge docs |
 
+Upgrading to 0.4: if you copied the skills with `sutlac skills`, run it again. The skills now use `sutlac set` and `sutlac comment`, and the docs guard hook has a second file (`guard-docs.ts`) that must sit next to `guard-docs.sh`. Sprints became optional: without an open sprint the Board shows every open task.
+
 Upgrading from 0.1.x: the skills were renamed (`is-ac` → `task-open`, `is-baslat` → `task-start`, `is-dagit` → `task-dispatch`, `is-yap` → `task-work`, `is-topla` → `task-collect`, `is-kapat` → `task-close`) and the sub-session report moved to `.worktree/report.md`. If you copied the skills with `sutlac skills`, delete the old `.claude/skills/is-*` folders after copying again.
+
+### What a project can change
+
+The skills hold two kinds of rules, and each skill's Rules section says which is which.
+
+**Defaults.** How the work is developed is yours to decide. Write it in your repo's root `CLAUDE.md` and the skills follow that instead; where `CLAUDE.md` says nothing, the default applies.
+
+| Default | Example of a line in `CLAUDE.md` that changes it |
+| --- | --- |
+| A sub-session's branch reaches main by a rebase and a fast-forward, after you approve | "Branches are merged through pull requests; never merge locally." |
+| Commits are shown and approved first; nothing is pushed | "Commit without asking once the checks are green." |
+| A big task gets a sub-agent's critique before it is opened or closed | "Do not run critique agents." |
+| A sub-session runs on the model a tier cheaper than the main session's | "Sub-sessions use the same model as the main session." |
+| A change another area needs is adapted in the same task | "Open a separate task for every other app that is affected." |
+| A task you did not ask for is shown before it is opened | "Open tasks for findings without asking." |
+| The design comment follows the skill's template | Your own template |
+
+**Record rules.** These keep the task record trustworthy and cannot be switched off:
+
+- No task is opened without searching the existing ones.
+- No Acceptance item is marked without evidence; an item that could not be tried leaves the task in `review`.
+- The file format is kept: the body is the definition, a comment is the record of what happened, the comments section is last.
+- A sub-session does not write to `docs/` or the root `CLAUDE.md`.
 
 ### Hooks
 

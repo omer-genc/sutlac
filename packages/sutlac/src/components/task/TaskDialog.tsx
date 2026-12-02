@@ -13,6 +13,7 @@ export function TaskDialog({
   doc,
   cfg,
   sprints,
+  tasks,
   onClose,
   onOpenDoc,
   onOpenSprint,
@@ -21,6 +22,8 @@ export function TaskDialog({
   doc: FullDoc | undefined;
   cfg: Config;
   sprints: DocMeta[];
+  /** Bütün işler: beklenen işlerin (`after`) başlığı ve durumu için */
+  tasks: DocMeta[];
   onClose: () => void;
   onOpenDoc: (path: string) => void;
   onOpenSprint: (num: number) => void;
@@ -58,7 +61,7 @@ export function TaskDialog({
                 </div>
                 <div className="flex w-full shrink-0 flex-col gap-6 border-t p-5 lg:min-h-0 lg:w-[340px] lg:overflow-y-auto lg:border-t-0 lg:border-l">
                   <div className="flex flex-col">
-                    <TaskProps doc={doc} cfg={cfg} sprints={sprints} onOpenSprint={onOpenSprint} />
+                    <TaskProps doc={doc} cfg={cfg} sprints={sprints} tasks={tasks} onOpenSprint={onOpenSprint} onOpenDoc={onOpenDoc} />
                   </div>
                 </div>
               </div>

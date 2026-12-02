@@ -5,7 +5,7 @@ import type { DocMeta } from "./docs";
 
 const cfg = { ...DEFAULT_CONFIG, prefix: "KES" };
 const meta = (over: Partial<DocMeta>): DocMeta => ({
-  path: "", kind: "task", title: "", num: null, ref: null, status: null, tags: [], priority: null, sprint: null,
+  path: "", kind: "task", title: "", num: null, ref: null, status: null, tags: [], priority: null, sprint: null, after: [],
   created: null, closed: null, source: null, start: null, end: null, carried: [], todos: { done: 0, total: 0 },
   comments: 0, updated: 0, fields: {}, ...over,
 });
@@ -23,7 +23,7 @@ test("aktif sprint, başlanmış işler ve başlanmamışların sayısı yazıl�
     "- KES-3 [in-progress] Sipariş durumu",
     "- KES-1 [review] Mobil sözleşme",
     "- KES-6 [blocked] Önbellek",
-    "Not started (todo): 1 in the sprint, 1 in the backlog. Full list: `bunx sutlac list`.",
+    "Not started (todo): 1 in the sprint, 1 in the backlog; 2 ready to start. Lists: `bunx sutlac list`, `bunx sutlac list --ready`.",
   ]);
 });
 
@@ -32,7 +32,13 @@ test("açık iş yoksa tek satırla söyler; sprint yoksa none", () => {
     "Work in this repo is tracked as task files (KES-N) with sutlac. Active sprint: none.",
     "No open tasks.",
   ]);
-  expect(brief([task(2, "todo", "Bildirim")], cfg)).toContain("Started: none.\nNot started (todo): 0 in the sprint, 1 in the backlog.");
+  expect(brief([task(2, "todo", "Bildirim")], cfg)).toContain("Started: none.\nNot started (todo): 0 in the sprint, 1 in the backlog; 1 ready to start.");
+});
+
+test("beklediği iş açık olan başlanmamış iş ayrıca sayılır; beklenen kapanınca başlanabilir olur", () => {
+  const waits = { ...task(2, "todo", "Bildirim"), after: ["KES-3"] };
+  expect(brief([task(3, "in-progress", "Sipariş"), waits, task(4, "todo", "Kart")], cfg)).toContain("0 in the sprint, 2 in the backlog; 1 ready to start, 1 waiting for another task.");
+  expect(brief([task(3, "done", "Sipariş"), waits, task(4, "todo", "Kart")], cfg)).toContain("2 in the backlog; 2 ready to start.");
 });
 
 test("çok açık işte çıktı kısa kalır", () => {

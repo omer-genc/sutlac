@@ -30,6 +30,8 @@ export type DocMeta = {
   priority: string | null;
   /** İşin sprint numarası (`sprint: 3`) */
   sprint: number | null;
+  /** Bu işten önce bitmesi gereken işler (`after: [KES-3]`), yazıldıkları gibi; bkz. deps.ts */
+  after: string[];
   created: string | null;
   closed: string | null;
   source: string | null;
@@ -165,6 +167,7 @@ export class DocStore {
     for (const [k, v] of Object.entries(fields)) flat[k] = Array.isArray(v) ? v.join(", ") : v;
 
     const tags = fields.tags;
+    const after = fields.after;
     const doc: Doc = {
       path: rel,
       kind,
@@ -176,6 +179,7 @@ export class DocStore {
       tags: Array.isArray(tags) ? tags : tags ? [tags] : [],
       priority: str(fields.priority),
       sprint: kind === "task" ? int(str(fields.sprint)) : null,
+      after: kind !== "task" ? [] : Array.isArray(after) ? after : after ? [after] : [],
       created: str(fields.created) ?? bold["Date"] ?? bold["Tarih"] ?? null,
       closed: str(fields.closed),
       source: str(fields.source) ?? bold["Source"] ?? bold["Kaynak"] ?? null,

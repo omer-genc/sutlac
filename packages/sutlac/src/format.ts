@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { splitDoc } from "./body";
 import { type Config, DEFAULT_CONFIG, normalizeConfig } from "./config";
+import { findCycles } from "./deps";
 import { parseFrontmatter } from "./docs";
 
 export type Problem = { file: string; line: number; message: string };
@@ -49,7 +50,7 @@ function hasAcceptance(body: string): boolean {
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(", ") : (v ?? "")).trim();
 const valid = (ids: string[]) => (ids.length ? ids.join(", ") : "none defined");
 
-export function checkTask(file: string, src: string, ref: string, cfg: Config, sprints: ReadonlySet<number>): Problem[] {
+export function checkTask(file: string, src: string, ref: string, cfg: Config, sprints: ReadonlySet<number>, tasks: ReadonlySet<string> = new Set()): Problem[] {
   const problems: Problem[] = [];
   const add = (key: string, message: string) => problems.push({ file, line: lineOf(src, key), message });
   const { fields } = parseFrontmatter(src);
@@ -79,6 +80,12 @@ export function checkTask(file: string, src: string, ref: string, cfg: Config, s
   const sprint = one(fields.sprint);
   if (sprint && !/^\d+$/.test(sprint)) add("sprint", `sprint "${sprint}" is not a number`);
   else if (sprint && !sprints.has(Number(sprint))) add("sprint", `sprint ${sprint} does not exist (sprints/sprint-${sprint}.md)`);
+
+  const after = Array.isArray(fields.after) ? fields.after : one(fields.after) ? [one(fields.after)] : [];
+  for (const r of after) {
+    if (r === ref) add("after", `after lists the task itself (${ref})`);
+    else if (!tasks.has(r)) add("after", `after lists ${r}, which does not exist`);
+  }
 
   const parts = splitDoc(src, { leadBlock: false });
   if (NEEDS_ACCEPTANCE.has(status) && !hasAcceptance(parts.body)) {
@@ -127,15 +134,27 @@ export function checkFormat(repo: string, docsRel: string): { problems: Problem[
   const sprints = new Set(sprintFiles.map((s) => s.n));
   const taskFiles = names("tasks", new RegExp(`^${cfg.prefix}-(\\d+)\\.md$`));
   const owners = new Map<string, string>();
+  const taskRefs = new Set(taskFiles.map(({ f }) => f.replace(/\.md$/, "")));
+  const graph: { ref: string; after: string[]; file: string; line: number }[] = [];
   for (const { f } of taskFiles) {
     const file = `${docsRel}/tasks/${f}`;
     const src = readFileSync(join(dir, "tasks", f), "utf8");
-    const found = checkTask(file, src, f.replace(/\.md$/, ""), cfg, sprints);
+    const ref = f.replace(/\.md$/, "");
+    const found = checkTask(file, src, ref, cfg, sprints, taskRefs);
+    const a = parseFrontmatter(src).fields.after;
+    graph.push({ ref, after: Array.isArray(a) ? a : one(a) ? [one(a)] : [], file, line: lineOf(src, "after") });
     const id = one(parseFrontmatter(src).fields.id);
     const other = id ? owners.get(id) : undefined;
     if (other) found.push({ file, line: lineOf(src, "id"), message: `id "${id}" is also used by ${other}` });
     else if (id) owners.set(id, file);
     problems.push(...found);
+  }
+  // Birbirini bekleyen işler hiçbir zaman başlanabilir olmaz; döngüdeki her işe yazılır.
+  for (const cycle of findCycles(graph)) {
+    for (const ref of cycle.slice(0, -1)) {
+      const g = graph.find((x) => x.ref === ref)!;
+      problems.push({ file: g.file, line: g.line, message: `after forms a cycle: ${cycle.join(" → ")}` });
+    }
   }
   return { problems, count: taskFiles.length + sprintFiles.length };
 }

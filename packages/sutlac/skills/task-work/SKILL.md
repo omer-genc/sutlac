@@ -7,6 +7,8 @@ argument-hint: "PREFIX-N"
 # Do the task in a sub-session
 
 > **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+>
+> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `review`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
 
 ## Step 0: Location
 
@@ -100,7 +102,14 @@ Then stop. If the main session sends feedback (`SendMessage`), fix it, make a ne
 
 ## Rules
 
+### Record rules (hold in every project)
+
 - docs/ and the root CLAUDE.md are not written; findings and suggestions go in the report.
-- No out-of-scope fixes; they are written as findings.
-- Own ports and data; no single-copy resources; no push; do not touch the main branch.
 - No ✓ without evidence (the same bar as `/task-close`).
+- The report is written before the session stops, also when it is stuck.
+
+### Defaults (the root `CLAUDE.md` may say otherwise)
+
+- No out-of-scope fixes; they are written as findings.
+- Own ports and data; no single-copy resources.
+- Commits go to this branch only; no push, no rebase or merge, and the main branch is not touched.

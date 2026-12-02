@@ -24,7 +24,7 @@ Gövde.
 ## Acceptance
 1. Bir iddia.
 `;
-const noSprint = () => false;
+const noSprint = {};
 
 describe("setTaskField", () => {
   test("durum değişince yalnız status satırı değişir", () => {
@@ -40,7 +40,7 @@ describe("setTaskField", () => {
     expect(() => setTaskField(task, cfg, "status", "doing", noSprint)).toThrow('"doing" is not a valid status; valid: todo, in-progress, review, blocked, done, cancelled');
     expect(() => setTaskField(task, cfg, "priority", "urgent", noSprint)).toThrow("valid: high, normal, low");
     expect(() => setTaskField(task, cfg, "tags", "api,mobil", noSprint)).toThrow('"mobil" is not a valid tag; valid: api, web');
-    expect(() => setTaskField(task, cfg, "title", "x", noSprint)).toThrow("settable fields: status, priority, sprint, tags");
+    expect(() => setTaskField(task, cfg, "title", "x", noSprint)).toThrow("settable fields: status, priority, sprint, tags, after");
   });
 
   test("kapalı duruma geçiş closed'u bugünle doldurur, açığa dönüş boşaltır", () => {
@@ -56,11 +56,32 @@ describe("setTaskField", () => {
   test("priority, sprint ve tags yazılır; none boşaltır", () => {
     expect(setTaskField(task, cfg, "priority", "high", noSprint).out).toContain("priority: high\n");
     expect(setTaskField(task, cfg, "tags", "api, web", noSprint).out).toContain("tags: [api, web]\n");
-    const inSprint = setTaskField(task, cfg, "sprint", "3", (n) => n === 3);
+    const inSprint = setTaskField(task, cfg, "sprint", "3", { sprintExists: (n) => n === 3 });
     expect(inSprint.out).toContain("sprint: 3\n");
     expect(setTaskField(inSprint.out, cfg, "sprint", "none", noSprint).out).toContain("sprint:\n");
-    expect(() => setTaskField(task, cfg, "sprint", "4", (n) => n === 3)).toThrow("sprint 4 does not exist");
+    expect(() => setTaskField(task, cfg, "sprint", "4", { sprintExists: (n) => n === 3 })).toThrow("sprint 4 does not exist");
     expect(() => setTaskField(task, cfg, "sprint", "next", noSprint)).toThrow("is not a sprint number");
+  });
+});
+
+describe("after", () => {
+  const ctx = { ref: "KES-9", taskExists: (r: string) => r === "KES-3" || r === "KES-5" || r === "KES-9" };
+
+  test("alan yoksa eklenir, liste olarak yazılır; none boşaltır", () => {
+    const set = setTaskField(task, cfg, "after", "KES-3, KES-5", ctx);
+    expect(set.out).toContain("closed:\nafter: [KES-3, KES-5]\n---");
+    expect(set.changes).toEqual(["after: (empty) → KES-3, KES-5"]);
+    const cleared = setTaskField(set.out, cfg, "after", "none", ctx);
+    expect(cleared.out).toContain("after:\n---");
+    expect(cleared.changes).toEqual(["after: KES-3, KES-5 → (empty)"]);
+    // Alanı olmayan işi boşaltmak dosyayı değiştirmez.
+    expect(setTaskField(task, cfg, "after", "none", ctx).out).toBe(task);
+  });
+
+  test("var olmayan iş, işin kendisi ve numara olmayan değer fırlatır", () => {
+    expect(() => setTaskField(task, cfg, "after", "KES-3,KES-404", ctx)).toThrow("KES-404 does not exist");
+    expect(() => setTaskField(task, cfg, "after", "KES-9", ctx)).toThrow("KES-9 cannot come after itself");
+    expect(() => setTaskField(task, cfg, "after", "sonra", ctx)).toThrow('"sonra" is not a task number (expected KES-N)');
   });
 });
 

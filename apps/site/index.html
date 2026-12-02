@@ -119,10 +119,10 @@ bunx sutlac init --prefix KES --title "Project Docs"</code></pre>
             <tbody>
               <tr><td><code>sutlac</code></td><td>Opens the UI. <code>--port 4400</code>, <code>--no-open</code>, <code>--dir &lt;docs&gt;</code></td></tr>
               <tr><td><code>sutlac init</code></td><td>Creates the <code>docs/</code> skeleton. <code>--prefix</code>, <code>--title</code>, <code>--dir</code></td></tr>
-              <tr><td><code>sutlac list</code></td><td>Open tasks, one per line. <code>--all</code>, <code>--tag</code>, <code>--json</code></td></tr>
+              <tr><td><code>sutlac list</code></td><td>Open tasks, one per line. <code>--all</code>, <code>--tag</code>, <code>--ready</code> (not started and not waiting for another task), <code>--json</code></td></tr>
               <tr><td><code>sutlac next</code></td><td>Next task number</td></tr>
               <tr><td><code>sutlac brief</code></td><td>A few lines for the start of a session: active sprint, started tasks, how many are waiting</td></tr>
-              <tr><td><code>sutlac set</code></td><td>Writes one field of a task (<code>status</code>, <code>priority</code>, <code>sprint</code>, <code>tags</code>), checked against <code>config.json</code></td></tr>
+              <tr><td><code>sutlac set</code></td><td>Writes one field of a task (<code>status</code>, <code>priority</code>, <code>sprint</code>, <code>tags</code>, <code>after</code>), checked against <code>config.json</code></td></tr>
               <tr><td><code>sutlac comment</code></td><td>Appends a comment to a task, from an argument or stdin</td></tr>
               <tr><td><code>sutlac check</code></td><td>Verifies that paths and image links mentioned in your docs (CLAUDE.md, skills, agents, knowledge) exist in the repo, and that task and sprint files are well-formed (valid values, dates, sections)</td></tr>
               <tr><td><code>sutlac skills</code></td><td>Copies the skills and hooks into <code>.claude/</code>. <code>--no-hooks</code>, <code>--to</code></td></tr>
@@ -131,9 +131,10 @@ bunx sutlac init --prefix KES --title "Project Docs"</code></pre>
         </div>
         <pre><code><span class="p">$</span> bunx sutlac list
 # active sprint: 3 Sprint 3 — Checkout flow
-# task|status|priority|tags|sprint|title|comments|last comment
-KES-120|in-progress|normal|mobile,api|3|Order status shows the wrong value|0|
-KES-98|review|normal|web|3|Branch users only see their own orders|2|2026-01-15 21:30</code></pre>
+# task|status|priority|tags|sprint|title|comments|last comment|waits for
+KES-120|in-progress|normal|mobile,api|3|Order status shows the wrong value|0||
+KES-98|review|normal|web|3|Branch users only see their own orders|2|2026-01-15 21:30|
+KES-131|todo|normal|web|3|Refund button on the order page|0||KES-120</code></pre>
       </section>
 
       <section id="files">

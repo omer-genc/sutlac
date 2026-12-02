@@ -7,6 +7,8 @@ argument-hint: "[tag | PREFIX-N]"
 # Start work
 
 > **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+>
+> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `review`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
 
 Answers "where were we" in one step. Changes no file during the reading phase; the only write is claiming a task after the user picks one (Step 4).
 
@@ -23,12 +25,12 @@ Format and rules: `docs/tasks/README.md`, `docs/sprints/README.md`. Valid status
 One command gives the open tasks (those in a status that doesn't count as closed) and the active sprint; don't open the files one by one:
 
 ```bash
-bunx sutlac list            # --tag <tag> · --json
+bunx sutlac list            # --tag <tag> · --ready · --json
 ```
 
-The output is one task per line: `task|status|priority|tags|sprint|title|comments|last comment`. The first line is the active sprint (the `docs/sprints/sprint-N.md` whose `closed` field is empty); if there is none, every open task is in the backlog. A task whose `sprint` field is the active sprint's number is in the sprint, one whose field is empty is in the backlog.
+The output is one task per line: `task|status|priority|tags|sprint|title|comments|last comment|waits for`. The last column lists the open tasks this one comes after (its `after` field); `--ready` gives only the tasks that are not started and wait for nothing. The first line is the active sprint (the `docs/sprints/sprint-N.md` whose `closed` field is empty); if there is none, every open task is in the backlog. A task whose `sprint` field is the active sprint's number is in the sprint, one whose field is empty is in the backlog.
 
-If the command is missing (the package isn't installed), the same information is read from the files: `grep -H -e '^status:' -e '^title:' -e '^tags:' -e '^sprint:' -e '^priority:' docs/tasks/PREFIX-*.md`.
+If the command is missing (the package isn't installed), the same information is read from the files: `grep -H -e '^status:' -e '^title:' -e '^tags:' -e '^sprint:' -e '^priority:' -e '^after:' docs/tasks/PREFIX-*.md`.
 
 ## Step 3: Print the summary
 
@@ -57,6 +59,7 @@ Keep it short, don't print the task text: number, priority, tag and title are en
 
 - First `in-progress`, then `review`, then `blocked`, then the active sprint's `todo` tasks; `high` first in each group. A `review` task is finished on the code side; it appears in the list because it is waiting for the user to try it. Sprint or backlog makes no difference: every task in `review` is written in this group.
 - In the backlog, write out only the `high` ones individually and give the count of the rest per tag. List all of them if the user asks.
+- For a task that waits for an open task, add `⏳ after PREFIX-N` to its line; when suggesting what to start, suggest from the ones that wait for nothing.
 - For a task with comments, show the comment count and the time of the last comment (the `### date time` heading). Don't summarize or answer the comment; show that it exists, the user opens it if interested.
 - If there are no open tasks, say so.
 
@@ -69,6 +72,7 @@ When the user picks a task (or says "let's start PREFIX-N" directly, without `/t
 **Gates**, before writing:
 
 - If `status` is not `todo`, don't touch it. If it is already `in-progress`, continue. If it is `review`, show the `⏳` items in the last closing comment and ask: will the user try it, or is there a problem? If there is a problem and it will be fixed, set the status back to `in-progress` (`bunx sutlac set`) and add the finding as a comment (`bunx sutlac comment PREFIX-N "..."`; by hand: `docs/tasks/README.md` > Comments). If it is `blocked`, ask whether the blocker has been lifted; don't change it yourself. If it is closed, say so and stop.
+- If the task waits for a task that is still open (the `waits for` column; its `after` field), say which one and ask whether to start anyway. The order is usually there for a reason (it can't be tried before the other is finished), but the user may break it knowingly; don't decide it yourself, and don't edit `after` to get past it.
 - Don't pull a task opened for exploration like "let's take a look at this first"; the transition is the record of the decision to start the work.
 
 Claiming means setting the status to `in-progress`:
@@ -95,4 +99,13 @@ If the work can't proceed because of tooling (broken build, no access to the DB)
 
 ## Rules
 
+### Record rules (hold in every project)
+
+- The task file is read from top to bottom before starting; a later comment that contradicts the body replaces the body.
+- Starting is recorded: the status becomes `in-progress`, and a claim that cannot be worked on is put back.
 - Opening and closing tasks is not this skill's job: opening is `/task-open`, closing is `/task-close`.
+
+### Defaults (the root `CLAUDE.md` may say otherwise)
+
+- The order and shape of the summary (Step 3).
+- A short summary of the situation and the plan comes before any question, and before code is written (Step 5).

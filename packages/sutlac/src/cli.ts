@@ -4,11 +4,12 @@
  *
  *   sutlac [serve]   opens the UI                  --port 4400 · --no-open · --dir <docs>
  *   sutlac init      scaffolds docs/               --prefix KES · --title "Name" · --dir docs
- *   sutlac list      open tasks (one per line)     --all · --tag <tag> · --json
+ *   sutlac list      open tasks (one per line)     --all · --tag <tag> · --ready · --json
+ *                    --ready: not started and not waiting for an open task (`after:`)
  *   sutlac next      next task number (`KES-13`)
  *   sutlac brief     a few lines for the start of a session: active sprint, started tasks, counts
  *   sutlac set       writes one field of a task    sutlac set KES-12 status in-progress
- *                    fields: status · priority · sprint <n|none> · tags <a,b|none>
+ *                    fields: status · priority · sprint <n|none> · tags <a,b|none> · after <KES-3,KES-5|none>
  *   sutlac comment   appends a comment to a task   sutlac comment KES-12 "text"   (or text on stdin)
  *   sutlac check     checks that paths and image links in the docs exist in the repo, and that
  *                    task and sprint files are well-formed (valid values, dates, sections)
@@ -20,6 +21,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { dirname, join, relative, resolve } from "node:path";
 import { brief } from "./brief";
 import { runCheck } from "./check";
+import { isReady, openRefs, waitingOn } from "./deps";
 import { DEFAULT_CONFIG, normalizeConfig, serializeConfig } from "./config";
 import { DocStore } from "./docs";
 import { findRoot, loadConfig, start } from "./server";
@@ -111,23 +113,25 @@ const commands: Record<string, () => void | Promise<void>> = {
     const closed = new Set(cfg.statuses.filter((s) => s.closed).map((s) => s.id));
     const order = new Map(cfg.statuses.map((s, i) => [s.id, i]));
     const tag = flag("--tag");
-    const tasks = store
-      .list()
+    const all = store.list();
+    const open = openRefs(cfg, all);
+    const tasks = all
       .filter((d) => d.kind === "task" && (has("--all") || !closed.has(d.status ?? "")) && (!tag || d.tags.includes(tag)))
+      .filter((d) => !has("--ready") || isReady(cfg, d, open))
       .sort((a, b) => (order.get(a.status ?? "") ?? 99) - (order.get(b.status ?? "") ?? 99) || (a.num ?? 0) - (b.num ?? 0))
       .map((d) => {
         const last = store.get(d.path)?.commentList.at(-1)?.at ?? "";
-        return { ref: d.ref, status: d.status, priority: d.priority, tags: d.tags, sprint: d.sprint, title: d.title, comments: d.comments, lastComment: last };
+        return { ref: d.ref, status: d.status, priority: d.priority, tags: d.tags, sprint: d.sprint, title: d.title, comments: d.comments, lastComment: last, after: d.after, waitsFor: waitingOn(d, open) };
       });
-    const sprint = store.list().find((d) => d.kind === "sprint" && !d.closed);
+    const sprint = all.find((d) => d.kind === "sprint" && !d.closed);
     if (has("--json")) {
       console.log(JSON.stringify({ sprint: sprint ? { num: sprint.num, title: sprint.title, end: sprint.end } : null, tasks }, null, 2));
       return;
     }
     console.log(`# active sprint: ${sprint ? `${sprint.num} ${sprint.title}` : "none"}`);
-    console.log("# task|status|priority|tags|sprint|title|comments|last comment");
+    console.log("# task|status|priority|tags|sprint|title|comments|last comment|waits for");
     for (const t of tasks) {
-      console.log([t.ref, t.status, t.priority, t.tags.join(","), t.sprint ?? "", t.title, t.comments, t.lastComment].join("|"));
+      console.log([t.ref, t.status, t.priority, t.tags.join(","), t.sprint ?? "", t.title, t.comments, t.lastComment, t.waitsFor.join(",")].join("|"));
     }
   },
 
@@ -147,12 +151,16 @@ const commands: Record<string, () => void | Promise<void>> = {
   },
 
   set() {
-    const usage = "sutlac set <task> <status|priority|sprint|tags> <value>";
+    const usage = "sutlac set <task> <status|priority|sprint|tags|after> <value>";
     const [ref, field, ...rest] = positionals();
     const { dir, cfg, file } = taskFile(ref, usage);
     if (!field) fail(`usage: ${usage}`);
     const src = readFileSync(file, "utf8");
-    const { out, changes } = setTaskField(src, cfg, field, rest.join(" "), (n) => existsSync(join(dir, "sprints", `sprint-${n}.md`)));
+    const { out, changes } = setTaskField(src, cfg, field, rest.join(" "), {
+      ref,
+      sprintExists: (n) => existsSync(join(dir, "sprints", `sprint-${n}.md`)),
+      taskExists: (r) => existsSync(join(dir, "tasks", `${r}.md`)),
+    });
     if (out !== src) writeFileSync(file, out);
     console.log(changes.length ? `${ref}  ${changes.join(" · ")}` : `${ref}  ${field} unchanged`);
   },

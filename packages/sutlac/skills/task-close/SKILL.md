@@ -7,6 +7,8 @@ argument-hint: "[PREFIX-N]"
 # Close the task
 
 > **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+>
+> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `review`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
 
 Closes a task and makes what was learned permanent. Format and rules: `docs/tasks/README.md`.
 
@@ -34,7 +36,7 @@ If the checks don't pass, don't close the task; state the situation and stop.
 ## Step 2: Is anything blocking the close
 
 - **Acceptance:** Show evidence for each item: the test that verifies it, command output, request/response or what was seen in the browser. "The code does this" is not evidence. An item that can't be proven is either proven, or changed together with the user, or the reason it couldn't be proven is written in the closing note (with the user's approval), or the task is moved to `review` (Step 4). No ticking without evidence. Try the items that have no evidence and can be tried locally now (run the app, send the request, look at the screen; if the project has a skill for this, use it) and write what you saw as evidence.
-- **Scope:** If the task changed more than one area or brought a new screen, table or flow, give the task file and the diff to a sub-agent (to the project's critique agent, if it has one): was Acceptance really met, is there a piece left that nobody will use? Show the verdict to the user; if there is a "blocker" finding, don't close before the user decides. If the user accepts the finding and closes anyway, write that in the closing note.
+- **Scope (a default):** If the task changed more than one area or brought a new screen, table or flow, give the task file and the diff to a sub-agent (to the project's critique agent, if it has one): was Acceptance really met, is there a piece left that nobody will use? Show the verdict to the user; if there is a "blocker" finding, don't close before the user decides. If the user accepts the finding and closes anyway, write that in the closing note.
 - **To-do:** If there is an unticked checkbox, either satisfy it or remove it together with the user. Don't close with an unmet item.
 - **Comments:** If there is an unanswered question in `## Comments` (a question was asked, no answer below it), don't close. If you know the answer, write it as a comment; if you don't, ask the user. Don't answer it out of your own head and move on.
 
@@ -124,8 +126,17 @@ The summary is three lines: whether the task closed (or what is waiting to be tr
 
 ## Rules
 
+### Record rules (hold in every project)
+
 - No close if the checks aren't green (except a notice task that doesn't concern the area).
 - No close if there is an unmet criterion, a Acceptance item without evidence or an unanswered question. If the only thing left is an item waiting to be tried in the real environment, the task becomes `review`, not `done`.
-- Don't open a task without approval and without a search (`/task-open`).
+- No task is opened without a search (`/task-open`).
 - The closing note is a comment; it is not written in the body.
 - If decisions and knowledge aren't updated here, they are never updated; don't skip Step 5.
+
+### Defaults (the root `CLAUDE.md` may say otherwise)
+
+- A task that changed more than one area gets a sub-agent's read of the diff before it is closed (Step 2).
+- An adaptation another area needs is done in the same task (Step 3).
+- A task that falls out of this one is shown and approved before it is opened.
+- The commit is shown and approved first (Step 6).
