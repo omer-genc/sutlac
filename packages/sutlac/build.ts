@@ -8,6 +8,8 @@ const out = await Bun.build({
   entrypoints: ["src/index.html"],
   outdir: "dist",
   minify: true,
+  // Mermaid yalnız mermaid bloğu görününce ayrı parça olarak indirilir (codeblock.ts).
+  splitting: true,
   plugins: [tailwind],
   define: { "process.env.NODE_ENV": '"production"' },
 });

@@ -8,6 +8,7 @@ import Text from "@tiptap/extension-text";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "tiptap-markdown";
 import { IMAGE_DIR, IMAGE_NAME, imageLink, imageUrl } from "../../images";
+import { codeBlockExtensions } from "./codeblock";
 
 // Editörün markdown'ı dosyaya geri yazarken elle yazılmış dosyayı olabildiğince olduğu gibi
 // bırakması için tiptap-markdown (inci-doc'taki paket) üstüne dört düzeltme. Hepsi
@@ -159,7 +160,9 @@ export function markdownExtensions(docPath: () => string = () => ""): AnyExtensi
   return [
     // inline: `![](...)` paragrafın içinde durur; blok resim satırı paragraftan koparırdı.
     DocImage.configure({ inline: true, allowBase64: false, docPath }),
-    StarterKit.configure({ underline: false, text: false, hardBreak: false, code: false, link: { openOnClick: false } }),
+    StarterKit.configure({ underline: false, text: false, hardBreak: false, code: false, codeBlock: false, link: { openOnClick: false } }),
+    // Dilli kod blokları renklendirilir, `mermaid` blokları diyagram olarak çizilir.
+    ...codeBlockExtensions,
     MarkdownText,
     MarkdownHardBreak,
     MixableCode,

@@ -130,3 +130,61 @@ describe("resim", () => {
     expect(out).toBe(md);
   });
 });
+
+describe("kod blokları", () => {
+  const md = [
+    "Şema:",
+    "",
+    "```mermaid",
+    "erDiagram",
+    "  TASK ||--o{ COMMENT : has",
+    "  TASK {",
+    "    string id",
+    "  }",
+    "```",
+    "",
+    "```ts",
+    'const a: number = 1; // "yorum"',
+    "```",
+    "",
+    "```",
+    "dilsiz",
+    "```",
+  ].join("\n");
+
+  test("mermaid ve dilli bloklar düz serileştirmede de aynen çıkar", async () => {
+    const { editor } = await load(md);
+    const out = (editor.storage as unknown as { markdown: { getMarkdown(): string } }).markdown.getMarkdown();
+    editor.destroy();
+    expect(out).toBe(md);
+  });
+
+  test("dilli blok renklendirilir, mermaid bloğu diyagram kabıyla görünür", async () => {
+    const { editor } = await load(md);
+    const dom = editor.view.dom;
+    const hl = dom.querySelector("code.language-ts .hljs-keyword")?.textContent;
+    const mermaid = dom.querySelector(".mermaid-block code.language-mermaid")?.textContent;
+    const preview = dom.querySelector(".mermaid-block .mermaid-preview");
+    editor.destroy();
+    expect(hl).toBe("const");
+    expect(mermaid).toStartWith("erDiagram");
+    expect(preview).not.toBeNull();
+  });
+
+  test("imleç mermaid bloğuna girince kaynak açılır, çıkınca kapanır", async () => {
+    const { editor } = await load(md);
+    const block = () => editor.view.dom.querySelector(".mermaid-block")!;
+    expect(block().classList.contains("is-editing")).toBe(false);
+    let inside = 0;
+    editor.state.doc.descendants((n, pos) => {
+      if (n.type.name === "codeBlock" && n.attrs.language === "mermaid") inside = pos + 2;
+    });
+    editor.commands.setTextSelection(inside);
+    const opened = block().classList.contains("is-editing");
+    editor.commands.setTextSelection(1);
+    const closed = !block().classList.contains("is-editing");
+    editor.destroy();
+    expect(opened).toBe(true);
+    expect(closed).toBe(true);
+  });
+});

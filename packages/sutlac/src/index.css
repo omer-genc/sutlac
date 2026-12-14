@@ -59,6 +59,122 @@
   background: none;
   padding: 0;
 }
+
+/* Kod bloğu renklendirme (lowlight/highlight.js sınıfları). Açık temada GitHub'a yakın,
+   koyuda aynı tonların açık hali. */
+.prose pre {
+  --hl-keyword: #cf222e;
+  --hl-string: #0a3069;
+  --hl-number: #0550ae;
+  --hl-title: #8250df;
+  --hl-attr: #953800;
+  --hl-comment: #6e7781;
+  --hl-add: #116329;
+  --hl-del: #82071e;
+}
+.dark .prose pre {
+  --hl-keyword: #ff7b72;
+  --hl-string: #a5d6ff;
+  --hl-number: #79c0ff;
+  --hl-title: #d2a8ff;
+  --hl-attr: #ffa657;
+  --hl-comment: #8b949e;
+  --hl-add: #7ee787;
+  --hl-del: #ffa198;
+}
+.prose .hljs-keyword,
+.prose .hljs-selector-tag,
+.prose .hljs-built_in,
+.prose .hljs-type,
+.prose .hljs-literal,
+.prose .hljs-meta {
+  color: var(--hl-keyword);
+}
+.prose .hljs-string,
+.prose .hljs-regexp,
+.prose .hljs-template-variable {
+  color: var(--hl-string);
+}
+.prose .hljs-number,
+.prose .hljs-variable,
+.prose .hljs-symbol,
+.prose .hljs-link {
+  color: var(--hl-number);
+}
+.prose .hljs-title,
+.prose .hljs-section,
+.prose .hljs-name,
+.prose .hljs-selector-id,
+.prose .hljs-selector-class {
+  color: var(--hl-title);
+}
+.prose .hljs-attr,
+.prose .hljs-attribute,
+.prose .hljs-property,
+.prose .hljs-params {
+  color: var(--hl-attr);
+}
+.prose .hljs-comment,
+.prose .hljs-quote {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+.prose .hljs-addition {
+  color: var(--hl-add);
+}
+.prose .hljs-deletion {
+  color: var(--hl-del);
+}
+
+/* Mermaid bloğu: imleç dışındayken yalnız diyagram, içindeyken kaynak + canlı önizleme. */
+.prose .mermaid-block {
+  margin: 0.75em 0;
+}
+.prose .mermaid-block > pre {
+  display: none;
+  margin: 0;
+}
+.prose .mermaid-block.is-editing > pre {
+  display: block;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.prose .mermaid-preview {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  padding: 0.75em;
+}
+.prose[contenteditable="true"] .mermaid-preview {
+  cursor: pointer;
+}
+.prose[contenteditable="true"] .mermaid-block:not(.is-editing) .mermaid-preview:hover {
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+.prose .mermaid-block.is-editing > .mermaid-preview {
+  border: 1px solid var(--muted);
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.prose .mermaid-preview svg {
+  max-width: 100%;
+  height: auto;
+}
+.prose .mermaid-empty {
+  color: var(--muted-foreground);
+  font-size: 0.85em;
+}
+.prose .mermaid-preview .mermaid-error {
+  width: 100%;
+  margin: 0;
+  background: none;
+  padding: 0;
+  color: var(--destructive);
+  font-size: 0.8em;
+  white-space: pre-wrap;
+}
 .prose blockquote {
   margin: 0.75em 0;
   border-left: 3px solid var(--border);
