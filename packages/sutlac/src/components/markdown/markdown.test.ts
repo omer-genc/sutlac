@@ -171,20 +171,61 @@ describe("kod blokları", () => {
     expect(preview).not.toBeNull();
   });
 
-  test("imleç mermaid bloğuna girince kaynak açılır, çıkınca kapanır", async () => {
-    const { editor } = await load(md);
-    const block = () => editor.view.dom.querySelector(".mermaid-block")!;
-    expect(block().classList.contains("is-editing")).toBe(false);
+  const mermaidInside = (editor: import("@tiptap/core").Editor) => {
     let inside = 0;
     editor.state.doc.descendants((n, pos) => {
       if (n.type.name === "codeBlock" && n.attrs.language === "mermaid") inside = pos + 2;
     });
-    editor.commands.setTextSelection(inside);
-    const opened = block().classList.contains("is-editing");
+    return inside;
+  };
+  const editing = (editor: import("@tiptap/core").Editor) =>
+    editor.view.dom.querySelector(".mermaid-block")!.classList.contains("is-editing");
+
+  test("imleç mermaid bloğuna girince kaynak açılır, çıkınca kapanır", async () => {
+    const { editor } = await load(md);
+    editor.view.dom.dispatchEvent(new FocusEvent("focus"));
+    expect(editing(editor)).toBe(false);
+    editor.commands.setTextSelection(mermaidInside(editor));
+    const opened = editing(editor);
     editor.commands.setTextSelection(1);
-    const closed = !block().classList.contains("is-editing");
+    const closed = !editing(editor);
     editor.destroy();
     expect(opened).toBe(true);
     expect(closed).toBe(true);
+  });
+
+  test("odak yokken ya da odak gidince kaynak kapalı kalır", async () => {
+    // Belge mermaid bloğuyla başlar: açılıştaki seçim onun içindedir.
+    const { editor } = await load(md.slice(md.indexOf("```mermaid")));
+    const atLoad = editing(editor);
+    editor.view.dom.dispatchEvent(new FocusEvent("focus"));
+    editor.commands.setTextSelection(mermaidInside(editor));
+    const focused = editing(editor);
+    editor.view.dom.dispatchEvent(new FocusEvent("blur"));
+    const blurred = editing(editor);
+    editor.destroy();
+    expect(atLoad).toBe(false);
+    expect(focused).toBe(true);
+    expect(blurred).toBe(false);
+  });
+
+  test("salt okunur editörde kaynak açılmaz", async () => {
+    const { Editor } = await import("@tiptap/core");
+    const { markdownExtensions } = await import("./extensions");
+    const editor = new Editor({ extensions: markdownExtensions(), content: md.slice(md.indexOf("```mermaid")), editable: false });
+    editor.view.dom.dispatchEvent(new FocusEvent("focus"));
+    const opened = editing(editor);
+    editor.destroy();
+    expect(opened).toBe(false);
+  });
+
+  test("dili tanınmayan ve dilsiz bloklar renklendirilmez", async () => {
+    const { editor } = await load(md);
+    const dom = editor.view.dom;
+    const mermaid = dom.querySelectorAll(".mermaid-block [class^='hljs-']").length;
+    const plain = [...dom.querySelectorAll("pre > code")].find((c) => c.textContent === "dilsiz")!.querySelectorAll("[class^='hljs-']").length;
+    editor.destroy();
+    expect(mermaid).toBe(0);
+    expect(plain).toBe(0);
   });
 });

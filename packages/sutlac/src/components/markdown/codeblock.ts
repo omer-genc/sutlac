@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { common, createLowlight } from "lowlight";
 
@@ -9,24 +9,38 @@ import { common, createLowlight } from "lowlight";
 // dili `mermaid` olan blok diyagram olarak çizilir. Markdown tarafı değişmez; düğümün adı
 // `codeBlock` kaldığı için tiptap-markdown onu yine ```dil bloğu olarak okur ve yazar.
 //
-// Mermaid bloğu: imleç dışındayken yalnız diyagram görünür; tıklamak ya da ok tuşlarıyla
-// girmek kaynağı açar, yazarken diyagram altta güncellenir. Mermaid büyük bir kütüphane;
-// ancak ilk mermaid bloğu ekrana geldiğinde ayrı parça olarak indirilir (build.ts: splitting).
+// Mermaid bloğu: editör odaktayken imleç içindeyse kaynak ve canlı önizleme, aksi halde
+// yalnız diyagram görünür; tıklamak ya da ok tuşlarıyla girmek kaynağı açar. Mermaid büyük
+// bir kütüphane; ilk mermaid bloğu ekrana geldiğinde ayrı parça olarak indirilir
+// (build.ts: splitting).
 
-const lowlight = createLowlight(common);
+// Tiptap eklentisi dili tanınmayan blokta (dilsiz, `mermaid`, yazım hatası) highlightAuto'ya
+// düşer: her değişiklikte bütün dilleri dener ve tahminle renklendirir. Yalnız tanınan dil
+// renklendirilsin diye o yol boş sonuç döner.
+const lowlight = { ...createLowlight(common), highlightAuto: () => ({ type: "root" as const, children: [] }) };
 
-const isMermaid = (node: PMNode) => node.type.name === "codeBlock" && String(node.attrs.language ?? "").toLowerCase() === "mermaid";
+const isMermaid = (node: PMNode | null | undefined) =>
+  node?.type.name === "codeBlock" && String(node.attrs.language ?? "").toLowerCase() === "mermaid";
+
+const isDark = () => document.documentElement.classList.contains("dark");
 
 type Mermaid = typeof import("mermaid").default;
 let mermaidLoad: Promise<Mermaid> | null = null;
-const loadMermaid = () => (mermaidLoad ??= import("mermaid").then((m) => m.default));
+// Başarısız yükleme (ör. sürüm değişince eski parça adı 404) önbellekte kalmaz; sonraki çizim yeniden dener.
+const loadMermaid = () =>
+  (mermaidLoad ??= import("mermaid").then(
+    (m) => m.default,
+    (err: unknown) => {
+      mermaidLoad = null;
+      throw err;
+    },
+  ));
 
 let seq = 0;
 
 /** Kaynağı SVG'ye çevirir; geçersiz kaynakta mermaid'in hatasını fırlatır. */
-async function renderMermaid(source: string): Promise<string> {
+async function renderMermaid(source: string, dark: boolean): Promise<string> {
   const mermaid = await loadMermaid();
-  const dark = document.documentElement.classList.contains("dark");
   mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "default" });
   const id = `sutlac-mermaid-${++seq}`;
   try {
@@ -39,25 +53,68 @@ async function renderMermaid(source: string): Promise<string> {
 }
 
 // İmlecin içinde olduğu mermaid bloğu işaretlenir; düğüm görünümü bunu `update`teki
-// dekorasyonlardan okur (seçim değişimi tek başına görünüme ulaşmaz).
-const editingKey = new PluginKey("mermaidEditing");
+// dekorasyonlardan okur (seçim değişimi tek başına görünüme ulaşmaz). Yalnız odaktaki
+// düzenlenebilir editörde: açılıştaki seçim belge başında durur, odak gidince de kalır;
+// salt okunur görünümde ise hiç odak olmaz.
+const editingKey = new PluginKey<boolean>("mermaidEditing");
+
+function editingDecorations(state: EditorState) {
+  if (!editingKey.getState(state)) return null;
+  const { $from, $to } = state.selection;
+  if (!isMermaid($from.parent) || !$from.sameParent($to)) return null;
+  const pos = $from.before();
+  return DecorationSet.create(state.doc, [Decoration.node(pos, pos + $from.parent.nodeSize, {}, { mermaidEditing: true })]);
+}
+
+const ARROWS: Record<string, "up" | "down" | "left" | "right"> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+
+/**
+ * Kapalı mermaid bloğunun kaynağı gizlidir ve tarayıcı imleci gizli öğeye koyamaz; ok tuşu
+ * bloğun hemen önünden/arkasından basıldığında imleç kaynağın içine elle konur.
+ */
+function enterMermaid(view: EditorView, e: KeyboardEvent): boolean {
+  const dir = ARROWS[e.key];
+  if (!dir || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return false;
+  const { state } = view;
+  const { $head, empty } = state.selection;
+  if (!empty || !view.endOfTextblock(dir)) return false;
+  const forward = dir === "down" || dir === "right";
+  // Bulunulan blokta komşu yoksa bir üst düzeye çıkılır (listenin son maddesi gibi).
+  for (let d = $head.depth; d > 0; d--) {
+    const at = forward ? $head.after(d) : $head.before(d);
+    const $at = state.doc.resolve(at);
+    const next = forward ? $at.nodeAfter : $at.nodeBefore;
+    if (!next) continue;
+    if (!isMermaid(next)) return false;
+    const inside = forward ? at + 1 : at - 1;
+    view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, inside)).scrollIntoView());
+    return true;
+  }
+  return false;
+}
+
 const MermaidEditing = Extension.create({
   name: "mermaidEditing",
   addProseMirrorPlugins() {
     return [
-      new Plugin({
+      new Plugin<boolean>({
         key: editingKey,
+        state: {
+          init: () => false,
+          apply: (tr, focused) => (tr.getMeta(editingKey) as boolean | undefined) ?? focused,
+        },
         props: {
-          decorations(state) {
-            const { $from, $to } = state.selection;
-            for (let d = $from.depth; d > 0; d--) {
-              const node = $from.node(d);
-              if (!isMermaid(node)) continue;
-              const pos = $from.before(d);
-              if ($to.pos > pos + node.nodeSize) return null;
-              return DecorationSet.create(state.doc, [Decoration.node(pos, pos + node.nodeSize, {}, { mermaidEditing: true })]);
-            }
-            return null;
+          decorations: editingDecorations,
+          handleKeyDown: enterMermaid,
+          handleDOMEvents: {
+            focus(view) {
+              if (view.editable && !editingKey.getState(view.state)) view.dispatch(view.state.tr.setMeta(editingKey, true));
+              return false;
+            },
+            blur(view) {
+              if (editingKey.getState(view.state)) view.dispatch(view.state.tr.setMeta(editingKey, false));
+              return false;
+            },
           },
         },
       }),
@@ -71,8 +128,11 @@ class MermaidView {
   private preview: HTMLElement;
   private node: PMNode;
   private rendered: string | null = null;
+  private dark = isDark();
+  private visible = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private themeObserver: MutationObserver;
+  private visibility: IntersectionObserver | null = null;
 
   constructor(
     node: PMNode,
@@ -91,13 +151,28 @@ class MermaidView {
     this.contentDOM.className = "language-mermaid";
     pre.append(this.contentDOM);
     this.dom.append(pre, this.preview);
-    // Tema değişince diyagram yeni renklerle yeniden çizilir.
+    // Tema değişince (yalnız `dark` sınıfı) diyagram yeni renklerle yeniden çizilir.
     this.themeObserver = new MutationObserver(() => {
+      if (isDark() === this.dark) return;
+      this.dark = isDark();
       this.rendered = null;
       this.schedule(0);
     });
     this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    this.schedule(0);
+    // Çizim blok ekrana yaklaşınca başlar: sayfaya bağlanmamış görünüm (testler) hiç çizilmez,
+    // aşağıda kalan diyagram için mermaid boşuna indirilmez.
+    if (typeof IntersectionObserver !== "undefined") {
+      this.visibility = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          this.visible = true;
+          this.visibility?.disconnect();
+          this.schedule(0);
+        },
+        { rootMargin: "300px" },
+      );
+      this.visibility.observe(this.dom);
+    }
   }
 
   /** Diyagrama tıklamak kaynağı açar: imleç kaynağın sonuna konur. */
@@ -117,8 +192,7 @@ class MermaidView {
   }
 
   private async render() {
-    // Editöre bağlı olmayan görünüm (testler, kurulum anı) çizilmez; bağlanınca tekrar denenir.
-    if (!this.dom.isConnected) return this.schedule(200);
+    if (!this.visible || !this.dom.isConnected) return;
     const source = this.node.textContent;
     if (source === this.rendered) return;
     this.rendered = source;
@@ -127,13 +201,15 @@ class MermaidView {
       return;
     }
     try {
-      const svg = await renderMermaid(source);
-      if (this.rendered !== source) return; // bu arada kaynak değişti
+      const svg = await renderMermaid(source, this.dark);
+      if (this.rendered !== source) return; // bu arada kaynak ya da tema değişti
       this.preview.innerHTML = svg;
     } catch (err) {
       if (this.rendered !== source) return;
       const msg = (err instanceof Error ? err.message : String(err)).trim();
       this.preview.replaceChildren(Object.assign(document.createElement("pre"), { className: "mermaid-error", textContent: msg }));
+      // Yükleme hatasında aynı kaynak sonra yeniden denenebilsin.
+      this.rendered = null;
     }
   }
 
@@ -158,6 +234,7 @@ class MermaidView {
   destroy() {
     clearTimeout(this.timer);
     this.themeObserver.disconnect();
+    this.visibility?.disconnect();
     this.preview.removeEventListener("mousedown", this.onPreviewDown);
   }
 }
