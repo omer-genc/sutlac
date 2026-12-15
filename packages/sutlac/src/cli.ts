@@ -13,6 +13,7 @@
  *   sutlac comment   appends a comment to a task   sutlac comment KES-12 "text"   (or text on stdin)
  *   sutlac check     checks that paths and image links in the docs exist in the repo, and that
  *                    task and sprint files are well-formed (valid values, dates, sections)
+ *   sutlac upgrade   update package, docs and installed skills [--dry-run] [--agent claude|codex|both] [--skip-package]
  *   sutlac skills    install skills and hooks [--agent claude|codex|both] [--no-hooks] [--to <Claude directory>]
  *
  * Folder: `--dir` (or DOCS_DIR); otherwise the first `docs/config.json` found walking up from the current folder.
@@ -26,6 +27,7 @@ import { isReady, openRefs, waitingOn } from "./deps";
 import { DEFAULT_CONFIG, normalizeConfig, serializeConfig } from "./config";
 import { DocStore } from "./docs";
 import { findRoot, loadConfig, start } from "./server";
+import { upgrade } from "./upgrade";
 import { addComment, setTaskField } from "./write";
 
 const PKG = resolve(import.meta.dir, "..");
@@ -179,6 +181,21 @@ const commands: Record<string, () => void | Promise<void>> = {
     console.log(`${ref}  comment added · ${at}`);
   },
 
+  async upgrade() {
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i]!;
+      if (arg === "--agent" || arg === "--dir") {
+        const value = args[++i];
+        if (!value || value.startsWith("--") || (arg === "--agent" && !["claude", "codex", "both"].includes(value))) fail(`invalid value for ${arg}`);
+      } else if (arg !== "--dry-run" && arg !== "--skip-package") fail(`unknown upgrade option: ${arg}`);
+    }
+    upgrade(root(), {
+      dryRun: has("--dry-run"), skipPackage: has("--skip-package"), agent: flag("--agent"),
+      install: (repo, codex, hooks) => installSkills(codex, repo, hooks),
+    });
+    if (!has("--dry-run")) await commands.check!();
+  },
+
   check() {
     const dir = root();
     const repo = dirname(dir);
@@ -220,19 +237,19 @@ try {
   fail(e instanceof Error ? e.message : String(e));
 }
 
-function installSkills(codex: boolean) {
-  const claude = resolve(flag("--to") ?? ".claude");
-  if (codex) installCodexSkills(resolve(".agents"));
+function installSkills(codex: boolean, repo = process.cwd(), hooks = !has("--no-hooks")) {
+  const claude = resolve(repo, flag("--to") ?? ".claude");
+  if (codex) installCodexSkills(join(repo, ".agents"));
   else for (const name of readdirSync(join(PKG, "skills"))) {
     cpSync(join(PKG, "skills", name), join(claude, "skills", name), { recursive: true });
     console.log(`skill: ${relative(process.cwd(), join(claude, "skills", name))}`);
   }
-  if (has("--no-hooks")) return;
-  const hookDir = join(codex ? ".codex" : claude, "hooks", "sutlac");
+  if (!hooks) return;
+  const hookDir = join(codex ? join(repo, ".codex") : claude, "hooks", "sutlac");
   mkdirSync(hookDir, { recursive: true });
   for (const f of readdirSync(join(PKG, "hooks")).filter((f) => /\.(sh|ts)$/.test(f))) cpSync(join(PKG, "hooks", f), join(hookDir, f));
   // Eklentinin hooks.json'u, yollar proje klasörüne çevrilerek settings.json'a eklenir (bir kez).
-  const settingsFile = codex ? ".codex/hooks.json" : join(claude, "settings.json");
+  const settingsFile = codex ? join(repo, ".codex/hooks.json") : join(claude, "settings.json");
   const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
   const raw = readFileSync(join(PKG, "hooks", "hooks.json"), "utf8").replaceAll("${CLAUDE_PLUGIN_ROOT}/hooks/", "$CLAUDE_PROJECT_DIR/.claude/hooks/sutlac/");
   const command = (script: string) => ({ type: "command", command: `bash "$(git rev-parse --show-toplevel)/.codex/hooks/sutlac/${script}.sh" codex` });

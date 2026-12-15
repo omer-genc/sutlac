@@ -6,7 +6,7 @@ argument-hint: "PREFIX-N"
 
 # Collect a sub-session's work
 
-> **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+> **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file docs/tasks/KES-12.md). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
 >
 > Follow the configured statuses in `docs/config.json`. For legacy projects with only `review` as the test stage, keep that status for pending verification and coordinate testing manually.
 
@@ -37,7 +37,7 @@ git diff --stat main...<branch>
 
 - If the working tree is dirty or the commits do not match the report, ask the sub-session.
 - If the diff has out-of-scope files, `docs/` changes or anything in the brief's "Don't touch" area, show the user.
-- If the project has review agents that look at a diff (`.claude/agents/`), a large task can be given to them (optional).
+- If the project has review agents that look at a diff (.claude/agents/), a large task can be given to them (optional).
 
 ## Step 3: Bring into main (with approval)
 

@@ -47,7 +47,20 @@ Default flow: `todo` → `in-progress` → `ready-for-test` → `in-test` → `d
 
 Use `bunx sutlac list --ready --stage dev` or `bunx sutlac list --ready --stage test` to select a queue. Use task-start to claim either kind of work and task-close to report the outcome. Active work belongs to its current session.
 
-Existing projects keep their config. To adopt this flow, rename the old `review` ID to `ready-for-test` in docs/config.json and task status fields, add an open `in-test` column, and reinstall copied skills. Keep custom status mappings in your project instructions.
+### Upgrade an existing project
+
+From the project root, preview the plan and then apply it:
+
+```bash
+bunx sutlac@latest upgrade --dry-run
+bunx sutlac@latest upgrade
+```
+
+The running CLI version is the upgrade target. The command updates a declared sutlac dependency with the project's package manager (Bun by default), migrates the old review queue and task frontmatter, refreshes copied skills and runs `sutlac check`. Keep a clean working tree so you can inspect the changes. A failed final check reports problems without rolling back edits.
+
+- Use `--agent both` to install both integrations, or `--agent claude` or `--agent codex` for just one. By default only existing copies are refreshed. Skill files are regenerated. Settings and unrelated hooks are retained. Update marketplace plugins separately.
+- Use `--skip-package` for a linked dependency or a workspace managed elsewhere. Projects without a direct dependency keep their package setup.
+- Use `--dry-run` to preview without changing project files. If both review and ready-for-test exist, resolve the mapping first.
 
 ### Codex and Claude Code together
 

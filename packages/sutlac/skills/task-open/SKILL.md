@@ -6,7 +6,7 @@ argument-hint: "[short description, in your own words]"
 
 # Open a task
 
-> **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
+> **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file docs/tasks/KES-12.md). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
 >
 > Follow the configured statuses in `docs/config.json`. For legacy projects with only `review` as the test stage, keep that status for pending verification and coordinate testing manually.
 
@@ -43,7 +43,7 @@ Problems that can be fixed separately and verified independently of each other a
 - When splitting, open the blocker first and record the order on the one that follows, in its `after` field: `bunx sutlac set PREFIX-M after PREFIX-N` (by hand: `after: [PREFIX-N]` in the frontmatter). Use it only for real ordering (B can't be tried before A is finished): a task whose `after` lists an open task is left out of `bunx sutlac list --ready` and is not handed out in parallel with it. To say "related", write `Related: PREFIX-N` in the Context instead.
 - Each piece is a separate task and needs the Step 1 search separately.
 
-**A second pair of eyes first on a big task** (a default). If the task brings a new screen, table, app or sync, changes more than one area, or will take longer than a few days, have a sub-agent critique the proposal and what Step 1 found before you write it (if the project has an agent for critique or architecture under `.claude/agents/`, that one; otherwise a general sub-agent: "is this task needed, can it be made smaller, who will use it?"). Show its verdict (including "Shrink it" and "Drop it") to the user; the user decides. It is not called for a bug fix or a small task. If the solution has more than one serious option, the comparison goes into the design comment in Step 5.
+**A second pair of eyes first on a big task** (a default). If the task brings a new screen, table, app or sync, changes more than one area, or will take longer than a few days, have a sub-agent critique the proposal and what Step 1 found before you write it (if the project has an agent for critique or architecture under .claude/agents/, that one; otherwise a general sub-agent: "is this task needed, can it be made smaller, who will use it?"). Show its verdict (including "Shrink it" and "Drop it") to the user; the user decides. It is not called for a bug fix or a small task. If the solution has more than one serious option, the comparison goes into the design comment in Step 5.
 
 ## Step 3: Write
 
