@@ -7,12 +7,22 @@
 r="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 here=$(cd "$(dirname "$0")" && pwd)
 
+if [ "${1:-}" = codex ]; then
+  r=$(git rev-parse --show-toplevel) || exit 0
+  if [ -f "$r/.git" ]; then
+    main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+    [ -f "$main/docs/config.json" ] || exit 0
+    echo "Sütlaç worker: read tasks from $main/docs/tasks/. Leave docs/ and root instruction files unchanged. Use \$task-work and report in .worktree/report.md."
+    exit 0
+  fi
+fi
+
 if [ ! -f "$r/.git" ]; then # in a worktree .git is a file; in the main checkout a directory
   top=$(git -C "$r" rev-parse --show-toplevel 2>/dev/null) || top="$r"
   [ -f "$top/docs/config.json" ] || exit 0 # a repo that does not use sutlac
   # The CLI: next to this hook (plugin), or installed in the project (hooks copied by `sutlac skills`).
   cli=""
-  for c in "$here/../src/cli.ts" "$top/node_modules/sutlac/src/cli.ts" "$r/node_modules/sutlac/src/cli.ts"; do
+  for c in "$here/../src/cli.ts" "$top/node_modules/sutlac/src/cli.ts" "$top/packages/sutlac/src/cli.ts" "$r/node_modules/sutlac/src/cli.ts"; do
     [ -f "$c" ] && cli="$c" && break
   done
   out=""
@@ -22,6 +32,7 @@ if [ ! -f "$r/.git" ]; then # in a worktree .git is a file; in the main checkout
   [ -n "$out" ] || out="Work in this repo is tracked as task files in docs/tasks/ with sutlac (format: docs/tasks/README.md)."
   p="/"
   [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && p="/sutlac:" # plugin skills are namespaced; copied ones are not
+  [ "${1:-}" = codex ] && p='$'
   cat <<EOT
 $out
 - Work that has no task yet: ${p}task-open (searches the existing tasks first).

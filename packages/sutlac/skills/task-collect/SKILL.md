@@ -8,7 +8,9 @@ argument-hint: "PREFIX-N"
 
 > **Prefix and project info.** Below, `PREFIX-N` is a task number; the prefix is in `docs/config.json` > `prefix` (e.g. `KES` → `KES-12`, file `docs/tasks/KES-12.md`). In commands, write the real prefix in place of `PREFIX`. Everything project-specific (the check command, areas/apps, test accounts, the pitfalls of parallel work) is in the root `CLAUDE.md` and in `docs/knowledge/`; this skill reads it from there and does not assume it from memory.
 >
-> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `review`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
+> Follow the configured statuses in `docs/config.json`. For legacy projects with only `review` as the test stage, keep that status for pending verification and coordinate testing manually.
+
+> **Record rules and defaults.** This skill holds two kinds of rules. *Record rules* keep the task record trustworthy and hold in every project: no task is opened without a search; no Acceptance item is marked without evidence, and an item that could not be tried leaves the task in `ready-for-test`; the file format is kept (the body is the definition, a comment is the record of what happened, the comments section is last); a sub-session does not write to `docs/` or the root `CLAUDE.md`. Everything about *how the work is developed* is a default: how a branch reaches the main branch, when commits and pushes happen and who approves them, whether a sub-agent critiques a big task, which model a sub-session runs on, where an adaptation for another area is done, the shape of a design comment. Where the root `CLAUDE.md` says otherwise about one of these, follow `CLAUDE.md` and say in one line that you did. Where it says nothing, the default applies as written; a default is not optional. The Rules section at the end says which is which.
 
 This skill runs in the **main checkout**.
 
@@ -39,7 +41,7 @@ git diff --stat main...<branch>
 
 ## Step 3: Bring into main (with approval)
 
-This step is a default. If the root `CLAUDE.md` names another route for a branch (a pull request, a merge commit, a squash), take that route instead of the commands below and do not merge locally: push or open the pull request only as far as `CLAUDE.md` or the user allows, and stop there if the next move needs their yes. Steps 4 to 6 still apply: run the checks on the branch, and close the task once the branch has reached main; until then it moves to `review` with a comment saying what it waits for.
+This step is a default. If the root `CLAUDE.md` names another route for a branch (a pull request, a merge commit, a squash), take that route instead of the commands below and do not merge locally: push or open the pull request only as far as `CLAUDE.md` or the user allows, and stop there if the next move needs their yes. Steps 4 to 6 still apply: run the checks on the branch, and close the task once the branch has reached main; until then it moves to `blocked` with a comment saying what it waits for.
 
 Below, `main` is the project's main branch (if it has a different name, use that). Show the user the commit list and ask: "Shall I bring the n commits of PREFIX-N into main?" No merge without approval.
 
@@ -68,7 +70,7 @@ If it is red, do not close: say what broke; if the fix is small do it here, othe
 
 Apply the steps of `/task-close PREFIX-N`; use the items in the report as evidence for `## Acceptance`, but re-verify the ✓ items where needed (does the test name exist, does the command really pass). The ⏳ items in the report:
 
-- Those that can only be tried in the main session (device, simulator, single-copy resource) can be tried now (ask the user), or the task is moved to `review`.
+- Those that can only be tried in the main session (device, simulator, single-copy resource) can be tried now (ask the user), or the task is moved to `ready-for-test`.
 - "Questions asked" goes into the closing comment.
 
 ## Step 6: Findings and doc suggestions

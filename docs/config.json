@@ -18,8 +18,15 @@
       "board": true
     },
     {
-      "id": "review",
-      "label": "Review / Test",
+      "id": "ready-for-test",
+      "label": "Ready for Test",
+      "color": "orange",
+      "closed": false,
+      "board": true
+    },
+    {
+      "id": "in-test",
+      "label": "In Test",
       "color": "purple",
       "closed": false,
       "board": true

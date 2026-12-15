@@ -4,6 +4,10 @@
 # sub-session writes them to .worktree/report.md. Blocks nothing in the main checkout.
 # The decision is in guard-docs.ts and runs on Bun, which the package already requires.
 r="${CLAUDE_PROJECT_DIR:-}"
+if [ "${1:-}" = codex ]; then
+  r=$(git rev-parse --show-toplevel) || exit 0
+  export CLAUDE_PROJECT_DIR="$r"
+fi
 [ -n "$r" ] && [ -f "$r/.git" ] || exit 0 # in a worktree .git is a file; in the main checkout a directory
 
 if ! command -v bun >/dev/null 2>&1; then

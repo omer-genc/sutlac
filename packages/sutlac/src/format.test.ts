@@ -41,7 +41,7 @@ test("düzgün işler ve tek açık sprint bulgu üretmez", () => {
 
 test("yapılandırmada olmayan status, priority ve tag satırıyla ve geçerli değerlerle yazılır", () => {
   expect(repoWith({ "docs/tasks/KES-1.md": task("KES-1", { status: "doing", priority: "urgent", tags: "[api, mobil]" }) })).toEqual([
-    'tasks/KES-1.md:4 status "doing" is not in config.json (valid: todo, in-progress, review, blocked, done, cancelled)',
+    'tasks/KES-1.md:4 status "doing" is not in config.json (valid: todo, in-progress, ready-for-test, in-test, blocked, done, cancelled)',
     'tasks/KES-1.md:6 priority "urgent" is not in config.json (valid: high, normal, low)',
     'tasks/KES-1.md:5 tag "mobil" is not in config.json (valid: api)',
   ]);
@@ -66,18 +66,18 @@ test("dosya adıyla uyuşmayan ve yinelenen id bulunur", () => {
   ]);
 });
 
-test("in-progress ve review işte numaralı Acceptance maddesi aranır; eski Kabul başlığı geçer", () => {
+test("in-progress ve in-test işte numaralı Acceptance maddesi aranır; eski Kabul başlığı geçer", () => {
   const empty = "## Context\nMetin.\n\n## Acceptance\n1.\n\n## To-do\n1. bu madde Acceptance değil\n";
   expect(
     repoWith({
       "docs/tasks/KES-1.md": task("KES-1", { status: "in-progress" }, empty),
-      "docs/tasks/KES-2.md": task("KES-2", { status: "review" }, "## Context\nMetin.\n"),
+      "docs/tasks/KES-2.md": task("KES-2", { status: "in-test" }, "## Context\nMetin.\n"),
       "docs/tasks/KES-3.md": task("KES-3", { status: "todo" }, empty),
       "docs/tasks/KES-4.md": task("KES-4", { status: "in-progress" }, "## Bağlam\nMetin.\n\n## Kabul\n1. Eski başlıkla bir iddia.\n"),
     }),
   ).toEqual([
     'tasks/KES-1.md:4 status is "in-progress" but there is no `## Acceptance` section with at least one numbered item',
-    'tasks/KES-2.md:4 status is "review" but there is no `## Acceptance` section with at least one numbered item',
+    'tasks/KES-2.md:4 status is "in-test" but there is no `## Acceptance` section with at least one numbered item',
   ]);
 });
 

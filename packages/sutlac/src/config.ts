@@ -37,7 +37,8 @@ export const DEFAULT_CONFIG: Config = {
   statuses: [
     { id: "todo", label: "Todo", color: "blue", closed: false, board: true },
     { id: "in-progress", label: "In Progress", color: "amber", closed: false, board: true },
-    { id: "review", label: "Review / Test", color: "purple", closed: false, board: true },
+    { id: "ready-for-test", label: "Ready for Test", color: "orange", closed: false, board: true },
+    { id: "in-test", label: "In Test", color: "purple", closed: false, board: true },
     { id: "blocked", label: "Blocked", color: "red", closed: false, board: true },
     { id: "done", label: "Done", color: "green", closed: true, board: true },
     { id: "cancelled", label: "Cancelled", color: "gray", closed: true, board: false },

@@ -37,7 +37,7 @@ describe("setTaskField", () => {
   });
 
   test("geçersiz değer geçerlileri sayarak fırlatır", () => {
-    expect(() => setTaskField(task, cfg, "status", "doing", noSprint)).toThrow('"doing" is not a valid status; valid: todo, in-progress, review, blocked, done, cancelled');
+    expect(() => setTaskField(task, cfg, "status", "doing", noSprint)).toThrow('"doing" is not a valid status; valid: todo, in-progress, ready-for-test, in-test, blocked, done, cancelled');
     expect(() => setTaskField(task, cfg, "priority", "urgent", noSprint)).toThrow("valid: high, normal, low");
     expect(() => setTaskField(task, cfg, "tags", "api,mobil", noSprint)).toThrow('"mobil" is not a valid tag; valid: api, web');
     expect(() => setTaskField(task, cfg, "title", "x", noSprint)).toThrow("settable fields: status, priority, sprint, tags, after");

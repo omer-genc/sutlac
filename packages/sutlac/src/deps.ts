@@ -20,10 +20,17 @@ export function openRefs(cfg: Config, docs: readonly Task[]): Set<string> {
 /** İşin beklediği, hâlâ açık olan işler (yazıldıkları sırayla). */
 export const waitingOn = (d: Pick<DocMeta, "after" | "ref">, open: ReadonlySet<string>): string[] => d.after.filter((r) => r !== d.ref && open.has(r));
 
-/** Başlanabilir: açık, henüz başlanmamış (ilk açık durumda) ve beklediği açık iş yok. */
-export function isReady(cfg: Config, d: Task, open: ReadonlySet<string>): boolean {
-  const first = cfg.statuses.find((s) => !s.closed)?.id;
-  return d.kind === "task" && d.status === first && waitingOn(d, open).length === 0;
+export function developmentQueue(cfg: Config) {
+  const open = cfg.statuses.filter((s) => !s.closed);
+  return open.find((s) => s.id === "todo") ?? open.find((s) => !["in-progress", "in-test", "ready-for-test", "blocked"].includes(s.id));
+}
+
+/** Geliştirme veya test bekleyen ve açık bağımlılığı olmayan işler. */
+export function isReady(cfg: Config, d: Task, open: ReadonlySet<string>, stage?: "dev" | "test"): boolean {
+  if (d.kind !== "task" || !d.status || waitingOn(d, open).length) return false;
+  const dev = developmentQueue(cfg);
+  const test = cfg.statuses.find((s) => !s.closed && s.id === "ready-for-test");
+  return (stage !== "test" && d.status === dev?.id) || (stage !== "dev" && d.status === test?.id);
 }
 
 /**

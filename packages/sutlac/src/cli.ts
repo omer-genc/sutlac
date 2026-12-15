@@ -5,7 +5,7 @@
  *   sutlac [serve]   opens the UI                  --port 4400 · --no-open · --dir <docs>
  *   sutlac init      scaffolds docs/               --prefix KES · --title "Name" · --dir docs
  *   sutlac list      open tasks (one per line)     --all · --tag <tag> · --ready · --json
- *                    --ready: not started and not waiting for an open task (`after:`)
+ *                    --ready: available for development or test, no open prerequisites [--stage dev|test]
  *   sutlac next      next task number (`KES-13`)
  *   sutlac brief     a few lines for the start of a session: active sprint, started tasks, counts
  *   sutlac set       writes one field of a task    sutlac set KES-12 status in-progress
@@ -13,12 +13,13 @@
  *   sutlac comment   appends a comment to a task   sutlac comment KES-12 "text"   (or text on stdin)
  *   sutlac check     checks that paths and image links in the docs exist in the repo, and that
  *                    task and sprint files are well-formed (valid values, dates, sections)
- *   sutlac skills    copies the Claude Code skills and hooks into `.claude/`
+ *   sutlac skills    install skills and hooks [--agent claude|codex|both] [--no-hooks] [--to <Claude directory>]
  *
  * Folder: `--dir` (or DOCS_DIR); otherwise the first `docs/config.json` found walking up from the current folder.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { checkCodexSkills, installCodexSkills } from "./codex";
 import { brief } from "./brief";
 import { runCheck } from "./check";
 import { isReady, openRefs, waitingOn } from "./deps";
@@ -103,7 +104,7 @@ const commands: Record<string, () => void | Promise<void>> = {
     }
     for (const d of ["tasks", "sprints", "knowledge", "decisions", "images"]) mkdirSync(join(dir, d), { recursive: true });
     console.log(written.length ? `${rel}/ set up: ${written.join(", ")}` : `${rel}/ is already set up; no files changed.`);
-    console.log(`\n  UI:     bunx sutlac\n  Skills: bunx sutlac skills   (or the Claude Code plugin; see README)\n`);
+    console.log(`\n  UI:     bunx sutlac\n  Skills: bunx sutlac skills --agent both   (Claude Code + Codex)\n`);
   },
 
   list() {
@@ -113,11 +114,15 @@ const commands: Record<string, () => void | Promise<void>> = {
     const closed = new Set(cfg.statuses.filter((s) => s.closed).map((s) => s.id));
     const order = new Map(cfg.statuses.map((s, i) => [s.id, i]));
     const tag = flag("--tag");
+    const stage = flag("--stage");
+    if ((stage !== undefined && stage !== "dev" && stage !== "test") || (has("--stage") && (!has("--ready") || !stage))) {
+      return fail("use --ready --stage dev or --ready --stage test");
+    }
     const all = store.list();
     const open = openRefs(cfg, all);
     const tasks = all
       .filter((d) => d.kind === "task" && (has("--all") || !closed.has(d.status ?? "")) && (!tag || d.tags.includes(tag)))
-      .filter((d) => !has("--ready") || isReady(cfg, d, open))
+      .filter((d) => !has("--ready") || isReady(cfg, d, open, stage))
       .sort((a, b) => (order.get(a.status ?? "") ?? 99) - (order.get(b.status ?? "") ?? 99) || (a.num ?? 0) - (b.num ?? 0))
       .map((d) => {
         const last = store.get(d.path)?.commentList.at(-1)?.at ?? "";
@@ -194,33 +199,12 @@ const commands: Record<string, () => void | Promise<void>> = {
 
   /** Eklenti kullanmayanlar için: skill'ler `.claude/skills/`e, hook'lar `.claude/hooks/sutlac/`e ve settings.json'a. */
   skills() {
-    const claude = resolve(flag("--to") ?? ".claude");
-    for (const name of readdirSync(join(PKG, "skills"))) {
-      cpSync(join(PKG, "skills", name), join(claude, "skills", name), { recursive: true });
-      console.log(`skill: ${relative(process.cwd(), join(claude, "skills", name))}`);
-    }
-    if (has("--no-hooks")) return;
-    const hookDir = join(claude, "hooks", "sutlac");
-    mkdirSync(hookDir, { recursive: true });
-    for (const f of readdirSync(join(PKG, "hooks")).filter((f) => /\.(sh|ts)$/.test(f))) cpSync(join(PKG, "hooks", f), join(hookDir, f));
-    // Eklentinin hooks.json'u, yollar proje klasörüne çevrilerek settings.json'a eklenir (bir kez).
-    const settingsFile = join(claude, "settings.json");
-    const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
-    const raw = readFileSync(join(PKG, "hooks", "hooks.json"), "utf8").replaceAll("${CLAUDE_PLUGIN_ROOT}/hooks/", "$CLAUDE_PROJECT_DIR/.claude/hooks/sutlac/");
-    const ours = JSON.parse(raw).hooks as Record<string, { hooks: { command: string }[] }[]>;
-    settings.hooks ??= {};
-    let added = 0;
-    for (const [event, entries] of Object.entries(ours)) {
-      const list: { hooks?: { command?: string }[] }[] = (settings.hooks[event] ??= []);
-      for (const entry of entries) {
-        const command = entry.hooks[0]!.command;
-        if (list.some((e) => e.hooks?.some((h) => h.command === command))) continue;
-        list.push(entry);
-        added++;
-      }
-    }
-    writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
-    console.log(`hook: ${relative(process.cwd(), hookDir)}/ · added ${added} entries to settings.json`);
+    const agent = has("--agent") ? flag("--agent") : "claude";
+    if (agent !== "claude" && agent !== "codex" && agent !== "both") fail("expected --agent claude, codex or both");
+    if (has("--to") && agent !== "claude") fail("--to is only supported for Claude");
+    if (agent !== "claude") checkCodexSkills(resolve(".agents"));
+    if (agent !== "codex") installSkills(false);
+    if (agent !== "claude") installSkills(true);
   },
 
   help() {
@@ -234,4 +218,39 @@ try {
   await run();
 } catch (e) {
   fail(e instanceof Error ? e.message : String(e));
+}
+
+function installSkills(codex: boolean) {
+  const claude = resolve(flag("--to") ?? ".claude");
+  if (codex) installCodexSkills(resolve(".agents"));
+  else for (const name of readdirSync(join(PKG, "skills"))) {
+    cpSync(join(PKG, "skills", name), join(claude, "skills", name), { recursive: true });
+    console.log(`skill: ${relative(process.cwd(), join(claude, "skills", name))}`);
+  }
+  if (has("--no-hooks")) return;
+  const hookDir = join(codex ? ".codex" : claude, "hooks", "sutlac");
+  mkdirSync(hookDir, { recursive: true });
+  for (const f of readdirSync(join(PKG, "hooks")).filter((f) => /\.(sh|ts)$/.test(f))) cpSync(join(PKG, "hooks", f), join(hookDir, f));
+  // Eklentinin hooks.json'u, yollar proje klasörüne çevrilerek settings.json'a eklenir (bir kez).
+  const settingsFile = codex ? ".codex/hooks.json" : join(claude, "settings.json");
+  const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
+  const raw = readFileSync(join(PKG, "hooks", "hooks.json"), "utf8").replaceAll("${CLAUDE_PLUGIN_ROOT}/hooks/", "$CLAUDE_PROJECT_DIR/.claude/hooks/sutlac/");
+  const command = (script: string) => ({ type: "command", command: `bash "$(git rev-parse --show-toplevel)/.codex/hooks/sutlac/${script}.sh" codex` });
+  const ours = (codex ? {
+    SessionStart: [{ hooks: [command("session-start")] }],
+    PreToolUse: [{ matcher: "^(Bash|apply_patch)$", hooks: [command("guard-docs")] }],
+  } : JSON.parse(raw).hooks) as Record<string, { hooks: { command: string }[] }[]>;
+  settings.hooks ??= {};
+  let added = 0;
+  for (const [event, entries] of Object.entries(ours)) {
+    const list: { hooks?: { command?: string }[] }[] = (settings.hooks[event] ??= []);
+    for (const entry of entries) {
+      const command = entry.hooks[0]!.command;
+      if (list.some((e) => e.hooks?.some((h) => h.command === command))) continue;
+      list.push(entry);
+      added++;
+    }
+  }
+  writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
+  console.log(`hook: ${relative(process.cwd(), hookDir)}/ · added ${added} entries to ${settingsFile}`);
 }

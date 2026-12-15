@@ -14,14 +14,14 @@ const sprint3 = meta({ kind: "sprint", num: 3, title: "Payment flow", end: "2026
 
 test("aktif sprint, başlanmış işler ve başlanmamışların sayısı yazılır; kapalı iş görünmez", () => {
   const out = brief(
-    [sprint3, task(1, "review", "Mobil sözleşme", 3), task(2, "todo", "Bildirim"), task(3, "in-progress", "Sipariş durumu", 3), task(4, "todo", "Kart", 3), task(5, "done", "Bitti", 3), task(6, "blocked", "Önbellek")],
+    [sprint3, task(1, "in-test", "Mobil sözleşme", 3), task(2, "todo", "Bildirim"), task(3, "in-progress", "Sipariş durumu", 3), task(4, "todo", "Kart", 3), task(5, "done", "Bitti", 3), task(6, "blocked", "Önbellek")],
     cfg,
   );
   expect(out.split("\n")).toEqual([
     "Work in this repo is tracked as task files (KES-N) with sutlac. Active sprint: 3 Payment flow, ends 2026-01-29.",
     "Started (3):",
     "- KES-3 [in-progress] Sipariş durumu",
-    "- KES-1 [review] Mobil sözleşme",
+    "- KES-1 [in-test] Mobil sözleşme",
     "- KES-6 [blocked] Önbellek",
     "Not started (todo): 1 in the sprint, 1 in the backlog; 2 ready to start. Lists: `bunx sutlac list`, `bunx sutlac list --ready`.",
   ]);

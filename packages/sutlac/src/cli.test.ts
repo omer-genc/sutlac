@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_CONFIG, serializeConfig } from "./config";
@@ -51,4 +51,52 @@ test("set after yazar; olmayan iş ve işin kendisi hata verir, dosya değişmez
   }
   expect(run("set", "KES-4", "after", "none").out.trim()).toBe("KES-4  after: KES-3, KES-2 → (empty)");
   expect(run("check").code).toBe(0);
+});
+
+test("Codex ve Claude aynı repoya tekrar kurulabilir, mevcut kancalar korunur", () => {
+  const read = (path: string) => readFileSync(join(repo, path), "utf8");
+  mkdirSync(join(repo, ".codex"));
+  writeFileSync(join(repo, ".codex/hooks.json"), JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "echo existing" }] }] } }));
+  expect(run("skills", "--agent", "unknown").code).toBe(1);
+  expect(run("skills", "--agent", "codex", "--no-hooks").code).toBe(0);
+  expect(existsSync(join(repo, ".claude/settings.json"))).toBe(false);
+  expect(read(".codex/hooks.json")).not.toContain("sutlac");
+  for (const name of ["open", "start", "close", "work", "dispatch", "collect"]) {
+    expect(read(`.agents/skills/task-${name}/SKILL.md`)).toContain(`name: task-${name}`);
+  }
+  for (let i = 0; i < 2; i++) expect(run("skills", "--agent", "both").code).toBe(0);
+  const hooks = JSON.parse(read(".codex/hooks.json")).hooks;
+  expect(hooks.SessionStart).toHaveLength(2);
+  expect(hooks.SessionStart[0].hooks[0].command).toBe("echo existing");
+  expect(hooks.PreToolUse).toHaveLength(1);
+  expect(JSON.parse(read(".claude/settings.json")).hooks.SessionStart).toHaveLength(1);
+  expect(read(".claude/skills/task-start/SKILL.md")).toContain("CLAUDE.md");
+  const guard = join(repo, ".codex/hooks/sutlac/guard-docs.ts");
+  for (const [path, code] of [["docs/tasks/KES-1.md", 2], ["AGENTS.md", 2], ["src/index.ts", 0]] as const) {
+    const input = { tool_name: "apply_patch", tool_input: { command: `*** Begin Patch\n*** Update File: ${path}\n*** End Patch` } };
+    expect(Bun.spawnSync(["bun", guard], { env: { ...process.env, CLAUDE_PROJECT_DIR: repo }, stdin: Buffer.from(JSON.stringify(input)) }).exitCode).toBe(code);
+  }
+  const custom = ".agents/skills/task-open/SKILL.md";
+  writeFileSync(join(repo, custom), "custom skill");
+  expect(run("skills", "--agent", "both").code).toBe(1);
+  expect(read(custom)).toBe("custom skill");
+});
+
+test("geliştirme ve test kuyrukları ayrılır, aktif ve bağımlı işler alınamaz", () => {
+  write(20, "ready-for-test");
+  write(21, "in-test");
+  write(22, "ready-for-test", "after: [KES-21]\n");
+  write(23, "blocked");
+  write(24, "todo");
+  const ready = (...args: string[]) => refs(run("list", "--ready", ...args).out).filter((ref) => /^KES-2\d$/.test(ref!));
+  expect(ready()).toEqual(["KES-24", "KES-20"]);
+  expect(ready("--stage", "dev")).toEqual(["KES-24"]);
+  expect(ready("--stage", "test")).toEqual(["KES-20"]);
+  expect(run("list", "--ready", "--stage", "bad").code).toBe(1);
+  expect(run("set", "KES-20", "status", "in-test").code).toBe(0);
+  expect(ready("--stage", "test")).toEqual([]);
+  expect(run("set", "KES-20", "status", "todo").code).toBe(0);
+  expect(ready("--stage", "dev")).toContain("KES-20");
+  expect(run("set", "KES-21", "status", "done").code).toBe(0);
+  expect(ready("--stage", "test")).toEqual(["KES-22"]);
 });

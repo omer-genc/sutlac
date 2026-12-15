@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Sütlaç · issue tracking in your repo's docs/ folder</title>
-    <meta name="description" content="Tasks, sprints and decisions are markdown files in your repo. Sütlaç adds a local board, a CLI and Claude Code skills on top of them." />
+    <meta name="description" content="Tasks, sprints and decisions are markdown files in your repo. Sütlaç adds a local board, a CLI and skills for Claude Code and Codex on top of them." />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -33,12 +33,12 @@
         <h1>Issue tracking, in your repo's <code>docs/</code> folder.</h1>
         <p class="lead">
           Every task is a <code>.md</code> file: it lands in the same commit as the code, travels on the same branch and is searchable with <code>grep</code>. Sütlaç adds a local board, a
-          CLI and Claude Code skills that open, hand out, collect and close the work.
+          CLI and skills for Claude Code and Codex that open, hand out, collect and close the work.
         </p>
         <pre class="cmd" aria-label="Quick start"><code><span class="p">$</span> bunx sutlac init --prefix KES
 <span class="p">$</span> bunx sutlac</code></pre>
 
-        <div class="board" role="img" aria-label="Board example: task cards in Todo, In Progress, Review and Done columns">
+        <div class="board" role="img" aria-label="Board example: task cards in Todo, In Progress, Ready for Test and Done columns">
           <div class="col">
             <h3><i class="dot blue"></i>Todo <b>2</b></h3>
             <div class="card"><small>KES-146 · <em class="hi">high</em></small>Order detail doesn't list line items<span class="tag teal">mobile</span></div>
@@ -49,7 +49,7 @@
             <div class="card"><small>KES-120</small>Order status shows the wrong value<span class="tag teal">mobile</span><span class="tag purple">api</span></div>
           </div>
           <div class="col">
-            <h3><i class="dot purple"></i>Review <b>1</b></h3>
+            <h3><i class="dot purple"></i>Ready for Test <b>1</b></h3>
             <div class="card"><small>KES-98 · 💬 2</small>Branch users only see their own orders<span class="tag orange">web</span></div>
           </div>
           <div class="col">
@@ -85,6 +85,7 @@ bunx sutlac init --prefix KES --title "Project Docs"</code></pre>
           </li>
           <li>
             <h3>Add the skills</h3>
+            <p>For Codex and Claude Code together, run <code>bunx sutlac skills --agent both</code>. If the Claude plugin is already installed, use <code>--agent codex</code>.</p>
             <p>As a Claude Code plugin (skills appear as <code>/sutlac:task-open</code>, hooks come along):</p>
             <pre><code>/plugin marketplace add omer-genc/sutlac
 /plugin install sutlac@sutlac</code></pre>
@@ -107,7 +108,7 @@ bunx sutlac init --prefix KES --title "Project Docs"</code></pre>
           <li><code>/task-dispatch</code><b>Hand out</b><span>Checks that tasks don't overlap, then starts a separate worktree session for each one.</span></li>
           <li><code>/task-work</code><b>Do</b><span>In the sub-session: builds on its own branch, tests, commits, and writes evidence and any bugs it found to <code>.worktree/report.md</code>.</span></li>
           <li><code>/task-collect</code><b>Collect</b><span>Checks the report against the diff, merges with your approval, runs the checks and files the report's findings as tasks.</span></li>
-          <li><code>/task-close</code><b>Close</b><span>Asks for evidence for every acceptance criterion. A task that still needs trying in a real environment becomes <code>review</code>, not <code>done</code>.</span></li>
+          <li><code>/task-close</code><b>Close</b><span>Asks for evidence for every acceptance criterion. A task that still needs trying in a real environment becomes <code>ready-for-test</code>, not <code>done</code>.</span></li>
         </ol>
       </section>
 
@@ -133,7 +134,7 @@ bunx sutlac init --prefix KES --title "Project Docs"</code></pre>
 # active sprint: 3 Sprint 3 — Checkout flow
 # task|status|priority|tags|sprint|title|comments|last comment|waits for
 KES-120|in-progress|normal|mobile,api|3|Order status shows the wrong value|0||
-KES-98|review|normal|web|3|Branch users only see their own orders|2|2026-01-15 21:30|
+KES-98|ready-for-test|normal|web|3|Branch users only see their own orders|2|2026-01-15 21:30|
 KES-131|todo|normal|web|3|Refund button on the order page|0||KES-120</code></pre>
       </section>
 

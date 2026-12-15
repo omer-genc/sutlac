@@ -21,7 +21,7 @@ const today = "2026-12-10";
 
 describe("açık sprint yokken", () => {
   test("bütün açık işler Board'dadır; yerleri backlog olarak kalır", () => {
-    for (const status of ["todo", "in-progress", "review", "blocked"]) {
+    for (const status of ["todo", "in-progress", "ready-for-test", "in-test", "blocked"]) {
       expect(onBoard(cfg, task({ status }), null, today)).toBe(true);
       expect(placeOf(cfg, task({ status }), null, today)).toBe("backlog");
     }

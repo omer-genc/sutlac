@@ -60,9 +60,9 @@ Comment text (markdown). It uses no `## ` heading and no line of the form `### <
 
 ```bash
 bunx sutlac list                                                  # open tasks: task|status|priority|tags|sprint|title|comments|last comment|waits for
-bunx sutlac list --ready                                          # not started and not waiting for an open task
+bunx sutlac list --ready                                          # available for development or testing
 bunx sutlac list --tag api                                        # a tag's open tasks
-grep -l '^status: review' docs/tasks/SUT-*.md          # waiting to be tried
+grep -l '^status: ready-for-test' docs/tasks/SUT-*.md          # waiting to be tried
 grep -H '^title:' docs/tasks/SUT-*.md                  # title list
 grep -l '^sprint: 3$' docs/tasks/SUT-*.md              # tasks in Sprint 3
 ```
@@ -73,5 +73,5 @@ grep -l '^sprint: 3$' docs/tasks/SUT-*.md              # tasks in Sprint 3
 - The Acceptance section is a numbered list (not checkboxes); at closing each item is marked with evidence (`/task-close`).
 - A note that affects another area (app, package) answers three questions: **what changed**, **why it matters**, **what needs to be done**. "Not affected" is a valid answer; it is written in the note and that is that.
 - Order between tasks is written in `after` (`after: [SUT-3]`, or `bunx sutlac set SUT-12 after SUT-3`): this task cannot be tried before those are finished. While one of them is open the task waits: it is marked on the Board and left out of `bunx sutlac list --ready`. When the other task is closed, nothing has to be edited. Use it only for real order; "related" is a `Related: SUT-N` line in the Context. The optional line can be left out of the file.
-- Status flow: `todo` → `in-progress` → `review` → `done`. `review`: the code is finished and committed, the checks are green; Acceptance still has to be tried in the real environment or is waiting for the user's approval. Once the user has tried it they drag it to `done` on the board; if a problem turns up, the task goes back to `in-progress`. `/task-close` applies the rule.
+- Default flow: `todo` → `in-progress` → `ready-for-test` → `in-test` → `done`. Use `blocked` for impediments. Only claim available tasks with no open prerequisites. Review and test together. On failure, comment with reproduction steps and evidence before returning the task to `todo`. If verification is incomplete, record what remains and release it to `ready-for-test`.
 - When a task is finished, `status: done` and the `closed` date are written (the UI writes the closing date itself). Lasting knowledge goes to `docs/knowledge/`, a decision made goes to `docs/decisions/`.

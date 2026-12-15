@@ -45,4 +45,4 @@ All images sit in a single folder, under `images/`; there is no folder per doc, 
 
 ## Check
 
-`bunx sutlac check` fails when a path or image link in the docs does not exist in the repo, and when a task or sprint file is malformed: a `status`, `priority` or tag that is not in `config.json`, a closed status without a `closed` date (or an open one with it), an `id` that does not match the file name, a `sprint` that does not exist, more than one open sprint, a task that is `in-progress` or `review` without a numbered `## Acceptance` item, or a `## ` section after the comments. Run it before closing a task.
+`bunx sutlac check` fails when a path or image link in the docs does not exist in the repo, and when a task or sprint file is malformed: a `status`, `priority` or tag that is not in `config.json`, a closed status without a `closed` date (or an open one with it), an `id` that does not match the file name, a `sprint` that does not exist, more than one open sprint, a task that is `in-progress`, `ready-for-test` or `in-test` without a numbered `## Acceptance` item, or a `## ` section after the comments. Run it before closing a task.

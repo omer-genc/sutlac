@@ -19,7 +19,7 @@ import { type Problem, checkFormat } from "./format";
 
 export type Finding = { file: string; line: number; path: string };
 
-const SCOPE = ["CLAUDE.md", "**/CLAUDE.md", ".claude/skills/*/SKILL.md", ".claude/agents/*.md"];
+const SCOPE = ["AGENTS.md", "**/AGENTS.md", ".agents/skills/*/SKILL.md", "CLAUDE.md", "**/CLAUDE.md", ".claude/skills/*/SKILL.md", ".claude/agents/*.md"];
 // Yer tutucu ya da desen: gerçek bir dosyayı adlandırmıyor.
 const PLACEHOLDER = /[*?<>{}$]|-N\b|NNNN|\.\.\./;
 const SKIP_DIR = /(^|\/)(node_modules|\.git|dist|\.worktree|\.claude\/worktrees)(\/|$)/;
@@ -139,7 +139,7 @@ export function runCheck(repo: string, docsRel: string): { findings: Finding[]; 
   const files = new Set([...SCOPE, `${docsRel}/knowledge/**/*.md`].flatMap(scan));
   const docFiles = new Set([...files, ...scan(`${docsRel}/**/*.md`)]);
   const findings: Finding[] = [];
-  const subs = scan("**/CLAUDE.md").map((f) => dirname(f)).filter((d) => d !== ".");
+  const subs = [...scan("**/CLAUDE.md"), ...scan("**/AGENTS.md")].map((f) => dirname(f)).filter((d) => d !== ".");
   for (const f of [...files].sort()) findings.push(...checkPaths(repo, f, readFileSync(join(repo, f), "utf8"), ignore, subs));
   for (const f of [...docFiles].sort()) findings.push(...checkImages(repo, f, readFileSync(join(repo, f), "utf8"), ignore));
   const { problems, count } = checkFormat(repo, docsRel);

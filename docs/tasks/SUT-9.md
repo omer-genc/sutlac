@@ -1,7 +1,7 @@
 ---
 id: SUT-9
 title: Editörde Mermaid diyagramları çizilir, kod blokları renklendirilir
-status: review
+status: ready-for-test
 tags: []
 priority: normal
 sprint:

@@ -1,7 +1,7 @@
 ---
 id: SUT-2
 title: Ana oturumun başında agent açık işlerin özetini görür
-status: review
+status: ready-for-test
 tags: []
 priority: normal
 sprint:

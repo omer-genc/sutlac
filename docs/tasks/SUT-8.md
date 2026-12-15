@@ -1,7 +1,7 @@
 ---
 id: SUT-8
 title: İşler arası sıra bağımlılığı okunabilir bir alandır
-status: review
+status: ready-for-test
 tags: []
 priority: normal
 sprint:

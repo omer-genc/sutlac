@@ -13,7 +13,7 @@ import { parseFrontmatter } from "./docs";
 export type Problem = { file: string; line: number; message: string };
 
 /** Acceptance'ı olmadan bu durumlara geçen iş kapanışta kanıt gösterecek bir şey bulamaz. */
-const NEEDS_ACCEPTANCE = new Set(["in-progress", "review"]);
+const NEEDS_ACCEPTANCE = new Set(["in-progress", "ready-for-test", "in-test", "review"]);
 const ACCEPTANCE_RE = /^## (?:Acceptance|Kabul)\s*$/;
 const COMMENTS_RE = /^## (?:Comments|Yorumlar)\s*$/;
 
