@@ -114,4 +114,10 @@ export function normalizeConfig(raw: unknown): Config {
   return { title, prefix, tags, statuses, priorities, fields };
 }
 
+/** Önceliğin `config.json`'daki sırası (küçük olan önce); boş ya da bilinmeyen değer ortada durur. */
+export const priorityRank = (cfg: Config, id: string | null) => {
+  const i = cfg.priorities.findIndex((p) => p.id === id);
+  return i < 0 ? cfg.priorities.length / 2 : i;
+};
+
 export const serializeConfig = (c: Config) => JSON.stringify(c, null, 2) + "\n";

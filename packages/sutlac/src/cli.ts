@@ -4,12 +4,19 @@
  *
  *   sutlac [serve]   opens the UI                  --port 4400 · --no-open · --dir <docs>
  *   sutlac init      scaffolds docs/               --prefix KES · --title "Name" · --dir docs
- *   sutlac list      open tasks (one per line)     --all · --tag <tag> · --ready · --json
- *                    --ready: available for development or test, no open prerequisites [--stage dev|test]
+ *   sutlac list      open tasks (one per line)     --all · --tag <tag> · --sprint <n|none> · --ready · --json
+ *                    --ready: available for development or test, no open prerequisites, not in a planned
+ *                    sprint (unless --sprint names it) [--stage dev|test]
  *   sutlac next      next task number (`KES-13`)
  *   sutlac brief     a few lines for the start of a session: active sprint, started tasks, counts
  *   sutlac set       writes one field of a task    sutlac set KES-12 status in-progress
  *                    fields: status · priority · sprint <n|none> · tags <a,b|none> · after <KES-3,KES-5|none>
+ *   sutlac sprint    the sprints: active, planned (in order), closed   [--json]
+ *     sprint plan "Name"          adds a future sprint   [--priority high] [--after 1,2] [--start <date>] [--end <date>]
+ *     sprint set <n> <field> <v>  name · priority · after <1,2|none> · start · end
+ *     sprint add <n|none> <task…> moves tasks into a sprint (active or planned) or back to the backlog
+ *     sprint start <n>            starts a planned sprint   [--end <date>] [--force: although a sprint it comes after is unfinished]
+ *     sprint finish               closes the active sprint   [--to <n|none>: where unfinished tasks go; default: the backlog]
  *   sutlac comment   appends a comment to a task   sutlac comment KES-12 "text"   (or text on stdin)
  *   sutlac check     checks that paths and image links in the docs exist in the repo, and that
  *                    task and sprint files are well-formed (valid values, dates, sections)
@@ -27,6 +34,8 @@ import { isReady, openRefs, waitingOn } from "./deps";
 import { DEFAULT_CONFIG, normalizeConfig, serializeConfig } from "./config";
 import { DocStore } from "./docs";
 import { findRoot, loadConfig, start } from "./server";
+import { type SprintField, SPRINT_FIELDS, createSprint, finishSprint, moveTasks, setSprintFields, startSprint } from "./sprint-ops";
+import { activeSprint, plannedNums, plannedSprints, sprintState } from "./sprints";
 import { upgrade } from "./upgrade";
 import { addComment, setTaskField } from "./write";
 
@@ -41,7 +50,7 @@ const flag = (name: string) => {
 const has = (name: string) => args.includes(name);
 const root = () => findRoot(flag("--dir") ?? process.env.DOCS_DIR);
 /** Değer alan seçenekler; konumsal argümanlar ayıklanırken değerleriyle birlikte atlanır. */
-const VALUE_FLAGS = new Set(["--dir", "--port", "--prefix", "--title", "--tag", "--to"]);
+const VALUE_FLAGS = new Set(["--dir", "--port", "--prefix", "--title", "--tag", "--to", "--stage", "--sprint", "--start", "--end", "--priority", "--after"]);
 function positionals(): string[] {
   const out: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -55,6 +64,20 @@ function positionals(): string[] {
 function fail(msg: string): never {
   console.error(`sutlac: ${msg}`);
   process.exit(1);
+}
+
+/** Değeri olması gereken seçenek; verilmediyse undefined, değersiz yazıldıysa hata. */
+function valueFlag(name: string): string | undefined {
+  const v = flag(name);
+  if (has(name) && (!v || v.startsWith("--"))) fail(`${name} needs a value`);
+  return v;
+}
+
+/** `3` → 3; `none` ve `backlog` → null (backlog). */
+function sprintNum(value: string | undefined, usage: string): number | null {
+  if (value === "none" || value === "backlog") return null;
+  if (!value || !/^[1-9]\d*$/.test(value)) fail(value ? `"${value}" is not a sprint number` : `usage: ${usage}`);
+  return Number(value);
 }
 
 /** `KES-12` → docs klasörü, ayarlar ve iş dosyasının yolu; iş yoksa ya da numara öneke uymuyorsa hata. */
@@ -122,20 +145,28 @@ const commands: Record<string, () => void | Promise<void>> = {
     }
     const all = store.list();
     const open = openRefs(cfg, all);
+    const bySprint = valueFlag("--sprint");
+    const only = bySprint === undefined ? undefined : sprintNum(bySprint, "sutlac list --sprint <n|none>");
+    if (only != null && !all.some((d) => d.kind === "sprint" && d.num === only)) fail(`sprint ${only} does not exist`);
+    // Planlanan sprintin işi, sprinti başlayana kadar sıraya girmez; sprinti açıkça istenirse listelenir.
+    const future = plannedNums(all);
     const tasks = all
       .filter((d) => d.kind === "task" && (has("--all") || !closed.has(d.status ?? "")) && (!tag || d.tags.includes(tag)))
-      .filter((d) => !has("--ready") || isReady(cfg, d, open, stage))
+      .filter((d) => only === undefined || d.sprint === only)
+      .filter((d) => !has("--ready") || (isReady(cfg, d, open, stage) && (only !== undefined || d.sprint == null || !future.has(d.sprint))))
       .sort((a, b) => (order.get(a.status ?? "") ?? 99) - (order.get(b.status ?? "") ?? 99) || (a.num ?? 0) - (b.num ?? 0))
       .map((d) => {
         const last = store.get(d.path)?.commentList.at(-1)?.at ?? "";
         return { ref: d.ref, status: d.status, priority: d.priority, tags: d.tags, sprint: d.sprint, title: d.title, comments: d.comments, lastComment: last, after: d.after, waitsFor: waitingOn(d, open) };
       });
-    const sprint = all.find((d) => d.kind === "sprint" && !d.closed);
+    const sprint = activeSprint(all);
+    const planned = plannedSprints(cfg, all);
     if (has("--json")) {
-      console.log(JSON.stringify({ sprint: sprint ? { num: sprint.num, title: sprint.title, end: sprint.end } : null, tasks }, null, 2));
+      console.log(JSON.stringify({ sprint: sprint ? { num: sprint.num, title: sprint.title, end: sprint.end } : null, planned: planned.map((s) => ({ num: s.num, title: s.title, priority: s.priority, after: s.after.map(Number), start: s.start, end: s.end })), tasks }, null, 2));
       return;
     }
     console.log(`# active sprint: ${sprint ? `${sprint.num} ${sprint.title}` : "none"}`);
+    if (planned.length) console.log(`# planned sprints: ${planned.map((s) => `${s.num} ${s.title}`).join("; ")}`);
     console.log("# task|status|priority|tags|sprint|title|comments|last comment|waits for");
     for (const t of tasks) {
       console.log([t.ref, t.status, t.priority, t.tags.join(","), t.sprint ?? "", t.title, t.comments, t.lastComment, t.waitsFor.join(",")].join("|"));
@@ -170,6 +201,62 @@ const commands: Record<string, () => void | Promise<void>> = {
     });
     if (out !== src) writeFileSync(file, out);
     console.log(changes.length ? `${ref}  ${changes.join(" · ")}` : `${ref}  ${field} unchanged`);
+  },
+
+  sprint() {
+    const dir = root();
+    const cfg = loadConfig(join(dir, "config.json"));
+    const store = new DocStore(dir, cfg.prefix);
+    const [action = "list", ...rest] = positionals();
+    const title = (n: number) => {
+      const s = store.get(`sprints/sprint-${n}`)!;
+      return s.title === `Sprint ${n}` ? s.title : `Sprint ${n} (${s.title})`;
+    };
+    const existing = (usage: string) => sprintNum(rest[0], usage) ?? fail(`usage: ${usage}`);
+
+    if (action === "list") {
+      const all = store.list();
+      const closedIds = new Set(cfg.statuses.filter((s) => s.closed).map((s) => s.id));
+      const active = all.filter((d) => d.kind === "sprint" && sprintState(d) === "active");
+      const past = all.filter((d) => d.kind === "sprint" && sprintState(d) === "closed").sort((a, b) => (b.num ?? 0) - (a.num ?? 0));
+      const rows = [...active, ...plannedSprints(cfg, all), ...past].map((s) => {
+        const tasks = all.filter((d) => d.kind === "task" && d.sprint === s.num);
+        return {
+          num: s.num, status: sprintState(s), priority: s.priority, after: s.after.map(Number), start: s.start, end: s.end, closed: s.closed,
+          done: tasks.filter((t) => closedIds.has(t.status ?? "")).length, total: tasks.length, title: s.title,
+        };
+      });
+      if (has("--json")) return console.log(JSON.stringify({ sprints: rows }, null, 2));
+      console.log("# sprint|status|priority|after|start|end|done/total|title");
+      for (const s of rows) console.log([s.num, s.status, s.priority ?? "", s.after.join(","), s.start ?? "", s.closed ?? s.end ?? "", `${s.done}/${s.total}`, s.title].join("|"));
+    } else if (action === "plan") {
+      const input = { name: rest.join(" "), priority: valueFlag("--priority"), after: valueFlag("--after"), start: valueFlag("--start"), end: valueFlag("--end") };
+      const num = createSprint(store, cfg, input, true);
+      console.log(`${title(num)} planned · ${relative(process.cwd(), join(dir, "sprints", `sprint-${num}.md`))}`);
+    } else if (action === "set") {
+      const usage = `sutlac sprint set <n> <${SPRINT_FIELDS.join("|")}> <value>`;
+      const num = existing(usage);
+      const [, field, ...value] = rest;
+      if (!field || !value.length) fail(`usage: ${usage}`);
+      setSprintFields(store, cfg, num, { [field as SprintField]: value.join(" ") });
+      console.log(`${title(num)}  ${field}: ${value.join(" ")}`);
+    } else if (action === "add") {
+      const usage = "sutlac sprint add <n|none> <task> [<task>…]";
+      const to = sprintNum(rest[0], usage);
+      const refs = rest.slice(1).flatMap((r) => r.split(",")).filter(Boolean);
+      if (!refs.length) fail(`usage: ${usage}`);
+      const moved = moveTasks(store, cfg, refs, to);
+      console.log(`${moved.length ? moved.join(", ") : "nothing"} moved to ${to == null ? "the backlog" : title(to)}`);
+    } else if (action === "start") {
+      const num = existing("sutlac sprint start <n> [--end <date>] [--force]");
+      startSprint(store, cfg, num, { end: valueFlag("--end"), force: has("--force") });
+      console.log(`${title(num)} started · ends ${store.get(`sprints/sprint-${num}`)?.end}`);
+    } else if (action === "finish") {
+      const value = valueFlag("--to");
+      const to = value === undefined ? null : sprintNum(value, "sutlac sprint finish [--to <n|none>]");
+      const { num, carried } = finishSprint(store, cfg, to);
+      console.log(`${title(num)} closed · ${carried} unfinished task(s) moved to ${to == null ? "the backlog" : title(to)}`);
+    } else fail(`unknown sprint command "${action}"; use plan, set, add, start or finish`);
   },
 
   async comment() {

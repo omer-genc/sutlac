@@ -2,8 +2,9 @@ import type { Comment } from "../body";
 import type { Config, Status } from "../config";
 import type { Doc, DocMeta } from "../docs";
 import type { FieldValue } from "../edit";
+import type { SprintInput } from "../sprint-ops";
 
-export type { Comment, Config, Doc, DocMeta, FieldValue, Status };
+export type { Comment, Config, Doc, DocMeta, FieldValue, SprintInput, Status };
 export type FullDoc = Doc & { file: string; raw: string };
 
 export class ApiError extends Error {
@@ -59,8 +60,13 @@ export const api = {
     body: string;
     fields: Record<string, string>;
   }) => request<Doc>("POST", "/api/tasks", t),
-  startSprint: (s: { name: string; end: string }) => request<Doc>("POST", "/api/sprints", s),
-  finishSprint: () => request<Doc>("POST", "/api/sprints/finish", {}),
+  /** `planned` verilmezse sprint bugün başlar. */
+  createSprint: (s: SprintInput & { planned?: boolean }) => request<Doc>("POST", "/api/sprints", s),
+  setSprintFields: (num: number, fields: SprintInput) => request<Doc>("POST", "/api/sprints/fields", { num, fields }),
+  startSprint: (s: { num: number; end?: string; force?: boolean }) => request<Doc>("POST", "/api/sprints/start", s),
+  /** `to`: bitmemiş işlerin gideceği planlanan sprint; null backlog */
+  finishSprint: (to: number | null) => request<Doc>("POST", "/api/sprints/finish", { to }),
+  moveTasks: (tasks: string[], to: number | null) => request<{ moved: string[] }>("POST", "/api/sprints/move", { tasks, to }),
   createPage: (folder: string, title: string) => request<Doc>("POST", "/api/pages", { folder, title }),
   addComment: (path: string, body: string) => request<Doc>("POST", `/api/comments/${enc(path)}`, { body }),
   editComment: (path: string, ref: { index: number; at: string }, body: string) =>

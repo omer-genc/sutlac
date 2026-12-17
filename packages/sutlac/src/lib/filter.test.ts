@@ -49,3 +49,16 @@ test("açık sprint varken Board yalnız sprintin işleridir; sprintsiz kapalı 
   expect(placeOf(cfg, task({ status: "done", closed: today }), sprint2, today)).toBe("archive");
   expect(onBoard(cfg, task({ status: "done", closed: today }), sprint2, today)).toBe(false);
 });
+
+test("planlanan sprintteki iş backlog'da ve arşivde görünmez; açık sprint yokken açık olanlar Board'dadır", () => {
+  const planned = new Set([3]);
+  const next = task({ sprint: 3 });
+  const done = task({ sprint: 3, status: "done", closed: today });
+  for (const active of [sprint2, null]) {
+    expect(placeOf(cfg, next, active, today, planned)).toBe("planned");
+    expect(placeOf(cfg, done, active, today, planned)).toBe("planned");
+  }
+  expect(onBoard(cfg, next, sprint2, today, planned)).toBe(false);
+  expect(onBoard(cfg, next, null, today, planned)).toBe(true);
+  expect(onBoard(cfg, done, null, today, planned)).toBe(false);
+});

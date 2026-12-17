@@ -5,7 +5,7 @@ This folder is a file-based issue tracker ([sutlac](https://www.npmjs.com/packag
 | Where | What |
 | --- | --- |
 | `tasks/` | **Tasks**: `SUT-1.md`, `SUT-2.md`... A file's location never changes (see `tasks/README.md`) |
-| `sprints/` | **Sprints** (optional): `sprint-1.md`... Dates, goal, what was carried over at close (see `sprints/README.md`) |
+| `sprints/` | **Sprints** (optional): `sprint-1.md`... Planned, active or closed; dates, goal, what was carried over at close (see `sprints/README.md`) |
 | `knowledge/` | Doc: lasting shared knowledge (flows, environments, pitfalls) |
 | `decisions/` | Doc: decisions made, in the form `0001-short-title.md`: context, decision, consequences |
 | `images/` | Images used in the docs, in a single folder, named `<id>.<ext>` (see "Images" below) |
@@ -19,11 +19,11 @@ Every `.md` outside `tasks/` and `sprints/` is a doc; creating a new folder adds
 
 | Page | What |
 | --- | --- |
-| Board | Tasks in status columns; dragging a card writes `status`. Without an open sprint: every open task, plus tasks closed in the last 7 days. With an open sprint: that sprint's tasks only |
-| Backlog | Open tasks not in the active sprint (without a sprint: every open task, as a list); with a sprint open, "Add to sprint" writes `sprint: N` |
+| Board | Tasks in status columns; dragging a card writes `status`. Without an active sprint: every open task, plus tasks closed in the last 7 days. With an active sprint: that sprint's tasks only. The selector opens the board of any other sprint, planned or closed |
+| Backlog | Open tasks in neither the active sprint nor a planned one (without sprints: every open task, as a list); "Add to sprint" moves them into the active or a planned sprint (`sprint: N`) |
 | All tasks | Every task, with status/tag/priority filters |
-| Sprints | The sprint list and the sprint page (goal, tasks, carried over) |
-| Archive | Closed tasks that have no sprint or whose sprint is closed (the file isn't moved, it is computed). Without an open sprint, a closed task with no sprint stays on the Board for 7 days first |
+| Sprints | The sprint list: active, planned in the order they will start, closed. "Plan sprint" adds a future sprint; its page edits name, priority, order (`after`) and dates, moves tasks to another sprint and starts it |
+| Archive | Closed tasks that have no sprint or whose sprint is closed (the file isn't moved, it is computed). Without an active sprint, a closed task with no sprint stays on the Board for 7 days first |
 | Docs | Folder tree on the left, page on the right |
 | Settings | `config.json` editor |
 
@@ -32,10 +32,11 @@ Task and doc text is edited in the editor; on save, unchanged paragraphs, lists 
 ## Command line
 
 ```bash
-bunx sutlac list          # open tasks, one task per line (--all, --tag <tag>, --ready, --json)
+bunx sutlac list          # open tasks, one task per line (--all, --tag <tag>, --sprint <n|none>, --ready, --json)
 bunx sutlac next          # the next task number
 bunx sutlac set SUT-12 status in-progress    # one field: status, priority, sprint <n|none>, tags <a,b|none>, after <SUT-3,SUT-5|none>
 bunx sutlac comment SUT-12 "text"            # a comment at the end of the task (or the text on stdin)
+bunx sutlac sprint        # the sprints; plan, set, add, start, finish: see `sprints/README.md`
 bunx sutlac check         # paths and image links in the docs exist in the repo; task and sprint files are well-formed
 ```
 
@@ -45,4 +46,4 @@ All images sit in a single folder, under `images/`; there is no folder per doc, 
 
 ## Check
 
-`bunx sutlac check` fails when a path or image link in the docs does not exist in the repo, and when a task or sprint file is malformed: a `status`, `priority` or tag that is not in `config.json`, a closed status without a `closed` date (or an open one with it), an `id` that does not match the file name, a `sprint` that does not exist, more than one open sprint, a task that is `in-progress`, `ready-for-test` or `in-test` without a numbered `## Acceptance` item, or a `## ` section after the comments. Run it before closing a task.
+`bunx sutlac check` fails when a path or image link in the docs does not exist in the repo, and when a task or sprint file is malformed: a `status`, `priority` or tag that is not in `config.json`, a closed status without a `closed` date (or an open one with it), an `id` that does not match the file name, a `sprint` that does not exist, more than one active sprint, a sprint whose `status`, `priority` or `after` is not valid, a task that is `in-progress`, `ready-for-test` or `in-test` without a numbered `## Acceptance` item, or a `## ` section after the comments. Run it before closing a task.

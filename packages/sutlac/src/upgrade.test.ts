@@ -84,3 +84,15 @@ test("çakışma ve hatalı seçenekler yazmadan reddedilir", () => {
   expect(run("upgrade", "--agent", "bad").code).toBe(1);
   expect(read(task)).toBe(before);
 });
+
+test("değiştirilmemiş eski sprint rehberi yenilenir, elle düzenlenmiş olan kalır", () => {
+  const guide = "docs/sprints/README.md";
+  const fresh = readFileSync(join(import.meta.dir, "../templates/docs/sprints/README.md"), "utf8").replaceAll("{{PREFIX}}", "ABC").replaceAll("{{DOCS}}", "docs");
+  const old = "# Sprints\n\nSprints are optional. Without an open sprint the Board shows every open task in its status column, and a task that is closed stays there for 7 days before it moves to the archive; nothing else is needed to use the Board. Start a sprint when you want to plan a period: the Board then shows only the tasks pulled into it and the rest wait in the backlog.\n\nEach sprint is an md file in this folder: `sprint-1.md`, `sprint-2.md`... At most one sprint is open at a time (`closed` empty). Sprints are started (\"Start sprint\" on the Board) and finished in the UI (`bunx sutlac`); they can also be written by hand.\n\n```md\n---\nname: Payment flow       # optional; displayed name \"Sprint 3 — Payment flow\"\nstart: 2026-01-15\nend: 2026-01-29          # target end\nclosed:                  # closing date; if empty, the active sprint\n---\n\n## Goal\nWhat we want to finish in this sprint.\n\n## Carried over\n- ABC-120 Title of the carried-over task\n```\n\n## Rules\n\n- A task is tied to a sprint by `sprint: N` in the frontmatter of `docs/tasks/ABC-N.md`. If the field is empty, the task is in the backlog.\n- With a sprint open, the Board shows only that sprint's tasks. Backlog = open tasks not in the active sprint.\n- When a sprint ends, finished tasks stay in the sprint with `sprint: N` and move to the archive; the `sprint` field of unfinished ones is cleared (they return to the backlog) and they are written to the sprint file under `## Carried over`.\n- The archive is computed, no file is moved: a task in a closed status is in the archive if it has no sprint or its sprint is closed. While no sprint is open, a closed task with no sprint is shown on the Board for 7 days after its `closed` date and is in the archive after that.\n- When the last sprint is finished the Board does not empty: it goes back to showing every open task.\n";
+  write(guide, old);
+  expect(run("upgrade").code).toBe(0);
+  expect(read(guide)).toBe(fresh);
+  write(guide, `${old}\nBizim kuralımız.\n`);
+  expect(run("upgrade").code).toBe(0);
+  expect(read(guide)).toBe(`${old}\nBizim kuralımız.\n`);
+});

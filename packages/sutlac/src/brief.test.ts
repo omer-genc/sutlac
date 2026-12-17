@@ -48,3 +48,13 @@ test("çok açık işte çıktı kısa kalır", () => {
   expect(lines.length).toBeLessThanOrEqual(15);
   expect(lines).toContain("- … 15 more");
 });
+
+test("planlanan sprintler sırayla yazılır; işleri başlanabilir sayılmaz, aktif sprint sayılmazlar", () => {
+  const later = (num: number, over: Partial<DocMeta> = {}) => meta({ kind: "sprint", num, title: `Sprint ${num}`, status: "planned", ...over });
+  const out = brief([later(4, { title: "Canlı", after: ["5"] }), later(5), sprint3, task(1, "todo", "A", 3), task(2, "todo", "B", 4), task(6, "todo", "C"), task(7, "ready-for-test", "D", 4)], cfg);
+  expect(out).toContain("Active sprint: 3 Payment flow");
+  expect(out).toContain("Planned sprints, in order: 5 (0 open); 4 Canlı (2 open). They start only when the user starts them.");
+  expect(out).toContain("Not started (todo): 1 in the sprint, 1 in planned sprints, 1 in the backlog; 2 ready to start.");
+  expect(out).not.toContain("Ready for test");
+  expect(brief([later(1), later(2), later(3), later(4), later(5)], cfg)).toContain("; … 2 more.");
+});

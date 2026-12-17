@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { ApiError, api, type Config, type Doc, type DocMeta, type FieldValue, type FullDoc } from "./client";
+import { ApiError, api, type Config, type Doc, type DocMeta, type FieldValue, type FullDoc, type SprintInput } from "./client";
 
 export const keys = {
   docs: ["docs"] as const,
@@ -90,14 +90,36 @@ export function useCreateTask() {
   });
 }
 
+export function useCreateSprint() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.createSprint,
+    onSuccess: (s) => {
+      qc.invalidateQueries({ queryKey: keys.docs });
+      toast.success(`Sprint ${s.num} ${s.status === "planned" ? "planned" : "started"}`);
+    },
+    onError: fail,
+  });
+}
+
+/** Planlanan sprinti başlatır. */
 export function useStartSprint() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: api.startSprint,
     onSuccess: (s) => {
-      qc.invalidateQueries({ queryKey: keys.docs });
+      qc.invalidateQueries();
       toast.success(`Sprint ${s.num} started`);
     },
+    onError: fail,
+  });
+}
+
+export function useSprintFields(num: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fields: SprintInput) => api.setSprintFields(num, fields),
+    onSuccess: (s) => store(qc, s),
     onError: fail,
   });
 }
@@ -106,9 +128,23 @@ export function useFinishSprint() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: api.finishSprint,
-    onSuccess: (s) => {
+    onSuccess: (s, to) => {
       qc.invalidateQueries();
-      toast.success(`Sprint ${s.num} closed${s.carried.length ? `; ${s.carried.length} ${s.carried.length === 1 ? "task" : "tasks"} moved back to the backlog` : ""}`);
+      const where = to == null ? "back to the backlog" : `to Sprint ${to}`;
+      toast.success(`Sprint ${s.num} closed${s.carried.length ? `; ${s.carried.length} ${s.carried.length === 1 ? "task" : "tasks"} moved ${where}` : ""}`);
+    },
+    onError: fail,
+  });
+}
+
+/** İşleri bir sprinte ya da (null) backlog'a taşır. */
+export function useMoveTasks() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tasks, to }: { tasks: string[]; to: number | null }) => api.moveTasks(tasks, to),
+    onSuccess: ({ moved }, { to }) => {
+      qc.invalidateQueries();
+      toast.success(`${moved.length} ${moved.length === 1 ? "task" : "tasks"} moved to ${to == null ? "the backlog" : `Sprint ${to}`}`);
     },
     onError: fail,
   });

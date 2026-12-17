@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 // Görünüm durumu URL'de; linkler paylaşılabilir, yenileyince aynı ekran gelir.
 //   ?page=backlog&tags=api,web&f_sprint=2   sayfa ve süzgeçler
 //   &doc=knowledge/acente-db                     Dokümanlar sayfasında açık doküman
-//   &sprint=3                                    Sprintler sayfasında açık sprint
+//   &sprint=3                                    Sprintler sayfasında açık sprint; Board'da gösterilen sprint (yoksa aktif olan)
 //   #/tasks/KES-1                                açık iş (her sayfanın üstünde diyalog)
 
 export type Page = "board" | "backlog" | "tasks" | "sprints" | "archive" | "docs" | "settings";

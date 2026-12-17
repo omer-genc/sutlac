@@ -32,7 +32,7 @@ export function setFields(src: string, updates: Record<string, FieldValue>): str
   return `---${nl}${lines.join(nl)}${nl}---${src.slice(m[0].length)}`;
 }
 
-const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, yerel saat
+export const today = () => new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, yerel saat
 
 /** Durum değişince `closed`: kapanırken boşsa bugünle dolar, yeniden açılınca temizlenir. */
 export function withClosed(
@@ -80,13 +80,15 @@ closed:
 ${body}`;
 }
 
-/** Yeni sprint kaydı: bugün başlar, hedef bitiş verilmezse iki hafta sonra. */
-export function newSprintSource(s: { name: string; end?: string }): string {
-  const end = s.end || new Date(Date.now() + 14 * 86_400_000).toLocaleDateString("sv-SE");
+/** Yeni sprint kaydı. Öncelik ve sıra yalnız doluysa yazılır; değerler doğrulanmış gelir (sprint-ops.ts). */
+export function newSprintSource(status: "planned" | "active", f: Record<string, FieldValue>): string {
+  const line = (key: string) => `${key}: ${format(f[key] ?? null)}`.trimEnd();
+  const optional = ["priority", "after"].filter((key) => f[key]).map((key) => `${line(key)}\n`).join("");
   return `---
-name: ${s.name.replace(/[\r\n]+/g, " ").trim()}
-start: ${today()}
-end: ${end}
+${line("name")}
+status: ${status}
+${optional}${line("start")}
+${line("end")}
 closed:
 ---
 

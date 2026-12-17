@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SessionStart. In the main checkout of a repo that uses sutlac: prints a short brief (active sprint,
+# SessionStart. In the main checkout of a repo that uses sutlac: prints a short brief (active and planned sprints,
 # started tasks, counts) and which skill to use when, so the session knows the tracker is there
 # without being told. In a git worktree (sub-session): reminds the session of its rules and runs the
 # project's own worktree setup if there is one (scripts/worktree-setup.sh).

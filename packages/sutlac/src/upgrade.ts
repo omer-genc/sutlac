@@ -58,11 +58,26 @@ function updateGuides(dir: string, files: Map<string, string>) {
   }
 }
 
+/** 0.4-0.7 şablonundaki `sprints/README.md`; elle değiştirilmemişse planlanan sprintleri anlatan yenisiyle değişir. */
+const OLD_SPRINT_GUIDE = "c4615a4be9020de56a36a05a163a11183e03011cc545bf564a80676f7830ec6c";
+function updateSprintGuide(dir: string, prefix: string, files: Map<string, string>) {
+  const file = join(dir, "sprints/README.md");
+  if (!existsSync(file)) return;
+  const docs = relative(dirname(dir), dir);
+  const asTemplate = read(file)
+    .replaceAll(`\`${docs}/tasks/${prefix}-N.md\``, "`{{DOCS}}/tasks/{{PREFIX}}-N.md`")
+    .replaceAll(`- ${prefix}-120 `, "- {{PREFIX}}-120 ");
+  if (new Bun.CryptoHasher("sha256").update(asTemplate).digest("hex") !== OLD_SPRINT_GUIDE) return;
+  const next = read(join(import.meta.dir, "../templates/docs/sprints/README.md"));
+  files.set(file, next.replaceAll("{{PREFIX}}", prefix).replaceAll("{{DOCS}}", docs));
+}
+
 function migration(dir: string) {
   const files = new Map<string, string>();
   const config = join(dir, "config.json");
   const raw = json(config);
   const cfg = normalizeConfig(raw);
+  updateSprintGuide(dir, cfg.prefix, files);
   const statuses: Status[] = raw.statuses ?? [];
   const old = statuses.find((s) => s.id === "review");
   const ready = statuses.find((s) => s.id === "ready-for-test");

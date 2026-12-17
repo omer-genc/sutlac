@@ -3,12 +3,10 @@ import type { DocMeta } from "../docs";
 import { docLabel, isOpen, priorityRank } from "./display";
 import type { ViewState } from "./url";
 
-/** Aktif sprint: `closed` alanı boş olan sprint kaydı (aynı anda en fazla bir). */
-export const activeSprint = (docs: DocMeta[]) =>
-  docs.filter((d) => d.kind === "sprint" && !d.closed).sort((a, b) => (b.num ?? 0) - (a.num ?? 0))[0] ?? null;
-
 /** Açık sprint yokken kapanan sprintsiz iş, kapanış gününden sonra bu kadar gün Board'da kalır. */
 export const BOARD_DAYS = 7;
+
+const NO_SPRINTS: ReadonlySet<number> = new Set();
 
 export const todayISO = () => new Date().toLocaleDateString("sv-SE");
 
@@ -18,11 +16,14 @@ const daysSince = (date: string, today: string) => Math.round((Date.parse(`${tod
  * İşin yeri (inci-doc kuralının dosya karşılığı):
  *   board    aktif sprintte (her durumda); açık sprint yokken: sprintsiz kapanmış ve kapanışının
  *            üstünden en çok BOARD_DAYS gün geçmiş
- *   backlog  açık ve aktif sprintte değil
+ *   planned  planlanan bir sprintte (her durumda); sprinti başlayınca Board'a geçer
+ *   backlog  açık, ne aktif ne de planlanan bir sprintte
  *   archive  kapalı ve sprinti yok ya da sprinti kapanmış
- * Sprint isteğe bağlıdır: açık sprint yokken Board, backlog'daki işleri de gösterir (bkz. onBoard).
+ * Sprint isteğe bağlıdır: açık sprint yokken Board, backlog'daki ve planlanan
+ * sprintlerdeki açık işleri de gösterir (bkz. onBoard).
  */
-export function placeOf(cfg: Config, d: DocMeta, active: DocMeta | null, today = todayISO()): "board" | "backlog" | "archive" {
+export function placeOf(cfg: Config, d: DocMeta, active: DocMeta | null, today = todayISO(), planned: ReadonlySet<number> = NO_SPRINTS): "board" | "planned" | "backlog" | "archive" {
+  if (d.sprint != null && planned.has(d.sprint)) return "planned";
   if (active) return d.sprint === active.num ? "board" : isOpen(cfg, d) ? "backlog" : "archive";
   if (isOpen(cfg, d)) return "backlog";
   if (d.sprint == null && d.closed) {
@@ -33,9 +34,9 @@ export function placeOf(cfg: Config, d: DocMeta, active: DocMeta | null, today =
 }
 
 /** Board'da görünür mü: aktif sprint varsa onun işleri; yoksa bütün açık işler ve yeni kapanmış sprintsiz işler. */
-export function onBoard(cfg: Config, d: DocMeta, active: DocMeta | null, today = todayISO()): boolean {
-  const place = placeOf(cfg, d, active, today);
-  return active ? place === "board" : place !== "archive";
+export function onBoard(cfg: Config, d: DocMeta, active: DocMeta | null, today = todayISO(), planned: ReadonlySet<number> = NO_SPRINTS): boolean {
+  const place = placeOf(cfg, d, active, today, planned);
+  return active ? place === "board" : place === "planned" ? isOpen(cfg, d) : place !== "archive";
 }
 
 /**

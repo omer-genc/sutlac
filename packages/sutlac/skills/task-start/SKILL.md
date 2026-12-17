@@ -27,10 +27,10 @@ Format and rules: `docs/tasks/README.md`, `docs/sprints/README.md`. Valid status
 One command gives the open tasks (those in a status that doesn't count as closed) and the active sprint; don't open the files one by one:
 
 ```bash
-bunx sutlac list            # --tag <tag> · --ready · --json
+bunx sutlac list            # --tag <tag> · --sprint <n|none> · --ready · --json
 ```
 
-The output is one task per line: `task|status|priority|tags|sprint|title|comments|last comment|waits for`. The last column lists the open tasks this one comes after (its `after` field); `--ready` shows available development and test work without open prerequisites. The first line is the active sprint (the `docs/sprints/sprint-N.md` whose `closed` field is empty); if there is none, every open task is in the backlog. A task whose `sprint` field is the active sprint's number is in the sprint, one whose field is empty is in the backlog.
+The output is one task per line: `task|status|priority|tags|sprint|title|comments|last comment|waits for`. The last column lists the open tasks this one comes after (its `after` field); `--ready` shows available development and test work without open prerequisites. The first line is the active sprint. If there are planned (future) sprints, a second `#` line lists them in the order they will start. A task whose `sprint` field is the active sprint's number is in the sprint, one whose field is a planned sprint's number waits for that sprint, one whose field is empty is in the backlog. `--ready` leaves out the tasks of planned sprints; `bunx sutlac sprint` shows every sprint with its dates, priority and progress.
 
 If the command is missing (the package isn't installed), the same information is read from the files: `grep -H -e '^status:' -e '^title:' -e '^tags:' -e '^sprint:' -e '^priority:' -e '^after:' docs/tasks/PREFIX-*.md`.
 
@@ -54,6 +54,10 @@ Keep it short, don't print the task text: number, priority, tag and title are en
 - PREFIX-146 · high · mobile · Order detail doesn't list the line items
   💬 2 comments, last: 2026-01-15 21:30
 
+### Planned sprints
+- Sprint 4 — Go live · 15 tasks
+- Sprint 5 — Feedback · 6 tasks
+
 ### Backlog (14)
 - high: PREFIX-2 · mobile, api · No notification is sent after payment
 - api: 9 · mobile: 3 · web: 1
@@ -61,6 +65,7 @@ Keep it short, don't print the task text: number, priority, tag and title are en
 
 - Separate active work (`in-progress`, `in-test`) from available tests (`ready-for-test`), blocked work and todo. Sort high priority first.
 - In the backlog, write out only the `high` ones individually and give the count of the rest per tag. List all of them if the user asks.
+- For a planned sprint, write its name and task count only; list its tasks if the user asks. Don't suggest starting one of them: that sprint hasn't started.
 - For a task that waits for an open task, add `⏳ after PREFIX-N` to its line; when suggesting what to start, suggest from the ones that wait for nothing.
 - For a task with comments, show the comment count and the time of the last comment (the `### date time` heading). Don't summarize or answer the comment; show that it exists, the user opens it if interested.
 - If there are no open tasks, say so.
@@ -75,6 +80,7 @@ When the user picks a task (or says "let's start PREFIX-N" directly, without `/t
 
 - Never take over in-progress or in-test work without an explicit handoff. Stop for blocked or closed tasks. Check the latest status and comments again before claiming.
 - If the task waits for a task that is still open (the `waits for` column; its `after` field), say which one and ask whether to start anyway. The order is usually there for a reason (it can't be tried before the other is finished), but the user may break it knowingly; don't decide it yourself, and don't edit `after` to get past it.
+- If the task is in a planned sprint, say so and ask: move it into the active sprint (`bunx sutlac sprint add <n> PREFIX-N`) or leave it for later. Don't start the planned sprint to get to the task.
 - Don't pull a task opened for exploration like "let's take a look at this first"; the transition is the record of the decision to start the work.
 
 For a task in `bunx sutlac list --ready --stage test`, claim it with `bunx sutlac set PREFIX-N status in-test`. Review the diff, run checks and verify each Acceptance item. Use /task-close to report the outcome. Skip the development steps below.
@@ -107,6 +113,7 @@ If the work can't proceed because of tooling (broken build, no access to the DB)
 
 - The task file is read from top to bottom before starting; a later comment that contradicts the body replaces the body.
 - Claim todo work as in-progress and ready-for-test work as in-test. Release an abandoned claim to its original queue.
+- Sprints are planned, started and finished only when the user asks for it (`bunx sutlac sprint plan | start <n> | finish [--to <n>]`). When finishing, ask where the unfinished tasks go: the backlog or a planned sprint. The next sprint doesn't start by itself; don't start it on your own.
 - Opening and closing tasks is not this skill's job: opening is `/task-open`, closing is `/task-close`.
 
 ### Defaults (the root `CLAUDE.md` may say otherwise)

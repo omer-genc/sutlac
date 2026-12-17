@@ -1,5 +1,6 @@
 import type { Color, Config, Option, Status } from "../config";
 import type { DocMeta } from "../docs";
+import { sprintState } from "../sprints";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -40,15 +41,13 @@ export const COLOR_LABELS: Record<Color, string> = {
 };
 const COLOR_VAR = (c: Color) => `var(--label-${c})`;
 
+export { priorityRank } from "../config";
+
 // Config'te olmayan bir değer gri ve ham haliyle görünür.
 export const statusOf = (cfg: Config, id: string | null): Status =>
   cfg.statuses.find((s) => s.id === id) ?? { id: id ?? "", label: id || "—", color: "gray", closed: false, board: false };
 export const tagOf = (cfg: Config, id: string): Option => cfg.tags.find((p) => p.id === id) ?? { id, label: id, color: "gray" };
 export const priorityOf = (cfg: Config, id: string | null) => cfg.priorities.find((p) => p.id === id);
-export const priorityRank = (cfg: Config, id: string | null) => {
-  const i = cfg.priorities.findIndex((p) => p.id === id);
-  return i < 0 ? cfg.priorities.length / 2 : i;
-};
 export const isOpen = (cfg: Config, d: DocMeta) => !statusOf(cfg, d.status).closed;
 export const docLabel = (d: Pick<DocMeta, "kind" | "num" | "path" | "ref">) =>
   d.kind === "task"
@@ -62,6 +61,10 @@ export const docLabel = (d: Pick<DocMeta, "kind" | "num" | "path" | "ref">) =>
 /** "Sprint 3 — Hasar akışı" (ad yoksa yalnız numara). */
 export const sprintLabel = (s: Pick<DocMeta, "num" | "title">) =>
   s.title && s.title !== `Sprint ${s.num}` ? `Sprint ${s.num} — ${s.title}` : `Sprint ${s.num}`;
+
+/** Seçim listesinde sprint: planlanan sprint ayrıca belirtilir. */
+export const sprintOption = (s: Pick<DocMeta, "num" | "title" | "status" | "closed">) =>
+  sprintState(s) === "planned" ? `${sprintLabel(s)} (planned)` : sprintLabel(s);
 
 export function Dot({ color, className }: { color: Color; className?: string }) {
   return <span className={cn("size-2 shrink-0 rounded-full", DOT_STYLES[color], className)} />;

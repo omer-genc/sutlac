@@ -1,12 +1,12 @@
 import { CircleDashed, Flag, FlagBanner, Folder, Tag } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import type { Config } from "@/api/client";
+import type { Config, DocMeta } from "@/api/client";
 import { useCreateTask } from "@/api/queries";
 import { MarkdownSection } from "@/components/markdown/MarkdownEditor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { LABEL_STYLES, StatusIcon, priorityOf } from "@/lib/display";
+import { LABEL_STYLES, StatusIcon, priorityOf, sprintOption } from "@/lib/display";
 import { cn } from "@/lib/utils";
 import { OptionSelect } from "./DocParts";
 import { PropertyRow } from "./PropertyRow";
@@ -18,24 +18,24 @@ import { TagPicker } from "./TagPicker";
 export function NewTaskDialog({
   cfg,
   defaultTag,
-  sprint,
-  defaultInSprint,
+  sprints,
+  defaultSprint,
   onClose,
   onCreated,
 }: {
   cfg: Config;
   defaultTag: string;
-  /** Aktif sprint (yoksa null); iş ya ona ya backlog'a açılır */
-  sprint: { num: number; label: string } | null;
-  /** Board'dan açılınca sprint, başka yerden açılınca backlog seçili gelir */
-  defaultInSprint: boolean;
+  /** İşin açılabileceği sprintler: aktif, sonra planlananlar */
+  sprints: DocMeta[];
+  /** Board'dan açılınca gösterilen sprint, başka yerden açılınca null (backlog) */
+  defaultSprint: number | null;
   onClose: () => void;
   onCreated: (path: string) => void;
 }) {
   const create = useCreateTask();
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState(cfg.statuses.find((s) => !s.closed)?.id ?? "");
-  const [inSprint, setInSprint] = useState(defaultInSprint && !!sprint);
+  const [sprint, setSprint] = useState(defaultSprint);
   const [tags, setTags] = useState<string[]>(defaultTag ? [defaultTag] : []);
   const [priority, setPriority] = useState(cfg.priorities[Math.floor(cfg.priorities.length / 2)]?.id ?? "");
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -62,7 +62,7 @@ export function NewTaskDialog({
         status,
         tags,
         priority,
-        sprint: inSprint && sprint ? sprint.num : null,
+        sprint,
         body: content.current,
         fields,
       },
@@ -122,10 +122,10 @@ export function NewTaskDialog({
             </PropertyRow>
             <PropertyRow icon={<FlagBanner className="size-4" />} label="Sprint">
               <OptionSelect
-                value={inSprint && sprint ? String(sprint.num) : null}
-                options={sprint ? [{ id: String(sprint.num), label: sprint.label }] : []}
+                value={sprint != null ? String(sprint) : null}
+                options={sprints.map((s) => ({ id: String(s.num), label: sprintOption(s) }))}
                 empty="Backlog"
-                onChange={(v) => setInSprint(v != null)}
+                onChange={(v) => setSprint(v != null ? Number(v) : null)}
               />
             </PropertyRow>
             <PropertyRow icon={<Flag className="size-4" />} label="Priority">

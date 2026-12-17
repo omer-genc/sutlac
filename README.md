@@ -33,12 +33,13 @@ The package has no runtime dependencies; it only needs [Bun](https://bun.sh). To
 | --- | --- |
 | `sutlac` | Opens the UI (`--port`, `--no-open`, `--dir <docs>`) |
 | `sutlac init` | Creates the `docs/` skeleton (`--prefix`, `--title`, `--dir`) |
-| `sutlac list` | Open tasks, one per line (`--all`, `--tag`, `--json`). The last column lists the open tasks each one waits for (its `after` field); `--ready` lists available development and test tasks without open prerequisites |
+| `sutlac list` | Open tasks, one per line (`--all`, `--tag`, `--sprint`, `--json`). The last column lists the open tasks each one waits for (its `after` field); `--ready` lists available development and test tasks without open prerequisites; a task in a planned sprint is left out until its sprint starts |
 | `sutlac next` | Next task number |
-| `sutlac brief` | A few lines for the start of a session: active sprint, started tasks, how many are waiting. The session-start hook prints it |
+| `sutlac brief` | A few lines for the start of a session: active and planned sprints, started tasks, how many are waiting. The session-start hook prints it |
 | `sutlac set` | Writes one field of a task: `sutlac set KES-12 status in-progress`. Fields: `status`, `priority`, `sprint` (`<n>` or `none`), `tags` (`a,b` or `none`), `after` (`KES-3,KES-5` or `none`: the tasks that must be finished first). Values are checked against `config.json`; a closed status fills in the `closed` date |
+| `sutlac sprint` | Lists the sprints: active, planned in the order they will start, closed. `sprint plan "Name"` adds a future sprint (`--priority`, `--after 1,2`, `--start`, `--end`), `sprint set <n> <field> <value>` edits one, `sprint add <n\|none> <tasks>` moves tasks, `sprint start <n>` starts a planned sprint, `sprint finish --to <n>` closes the active one and moves unfinished tasks to a planned sprint (without `--to`: to the backlog) |
 | `sutlac comment` | Appends a comment to a task under a date-time heading: `sutlac comment KES-12 "text"`, or the text on stdin |
-| `sutlac check` | Verifies that paths and image links mentioned in your docs exist in the repo. In a monorepo, a folder with its own `CLAUDE.md` is a sub-project: a relative path such as `src/x.ts` resolves against the sub-project the doc belongs to or is talking about. Paths into git-ignored folders are skipped; list intentional exceptions in `docs/.checkignore`. Also checks that task and sprint files are well-formed: `status`, `priority` and `tags` are values from `config.json`, the `closed` date agrees with the status, `id` matches the file name, `sprint` points at an existing sprint, at most one sprint is open, a task that is `in-progress`, `ready-for-test` or `in-test` has a numbered `## Acceptance` item, `after` lists existing tasks and forms no cycle, and the comments section is the last one |
+| `sutlac check` | Verifies that paths and image links mentioned in your docs exist in the repo. In a monorepo, a folder with its own `CLAUDE.md` is a sub-project: a relative path such as `src/x.ts` resolves against the sub-project the doc belongs to or is talking about. Paths into git-ignored folders are skipped; list intentional exceptions in `docs/.checkignore`. Also checks that task and sprint files are well-formed: `status`, `priority` and `tags` are values from `config.json`, the `closed` date agrees with the status, `id` matches the file name, `sprint` points at an existing sprint, at most one sprint is active, a sprint's `status`, `priority` and `after` are valid, a task that is `in-progress`, `ready-for-test` or `in-test` has a numbered `## Acceptance` item, `after` lists existing tasks and forms no cycle, and the comments section is the last one |
 | `sutlac skills` | Installs Claude Code by default. Choose `--agent codex` or `--agent both`. Use `--no-hooks` to skip hooks or `--to` for a custom Claude directory. |
 
 ### Development and testing
@@ -46,6 +47,12 @@ The package has no runtime dependencies; it only needs [Bun](https://bun.sh). To
 Default flow: `todo` → `in-progress` → `ready-for-test` → `in-test` → `done`. Use `blocked` for impediments. Only claim available tasks with no open prerequisites. Review and test together. On failure, comment with reproduction steps and evidence before returning the task to `todo`. If verification is incomplete, record what remains and release it to `ready-for-test`.
 
 Use `bunx sutlac list --ready --stage dev` or `bunx sutlac list --ready --stage test` to select a queue. Use task-start to claim either kind of work and task-close to report the outcome. Active work belongs to its current session.
+
+### Planning sprints ahead
+
+Sprints are optional. A sprint is `planned`, `active` or `closed`; only one is active at a time and any number can be planned while it runs. Planned sprints take tasks right away, have their own board, and are ordered by what they come `after`, then by priority. Nothing starts by itself: finish the active sprint (its unfinished tasks go to the backlog or to a planned sprint you pick), then start the next one, from the UI or with `sutlac sprint`.
+
+Sprint files written before this need no change: without a `status` line, a sprint with an empty `closed` is the active one. Update sutlac everywhere the repo is used before planning a sprint, since an older version reads a planned sprint as a second open one.
 
 ### Upgrade an existing project
 
@@ -56,7 +63,7 @@ bunx sutlac@latest upgrade --dry-run
 bunx sutlac@latest upgrade
 ```
 
-The running CLI version is the upgrade target. The command updates a declared sutlac dependency with the project's package manager (Bun by default), migrates the old review queue and task frontmatter, refreshes copied skills and runs `sutlac check`. Keep a clean working tree so you can inspect the changes. A failed final check reports problems without rolling back edits.
+The running CLI version is the upgrade target. The command updates a declared sutlac dependency with the project's package manager (Bun by default), migrates the old review queue and task frontmatter, refreshes `sprints/README.md` if you never edited it, refreshes copied skills and runs `sutlac check`. Keep a clean working tree so you can inspect the changes. A failed final check reports problems without rolling back edits.
 
 - Use `--agent both` to install both integrations, or `--agent claude` or `--agent codex` for just one. By default only existing copies are refreshed. Skill files are regenerated. Settings and unrelated hooks are retained. Update marketplace plugins separately.
 - Use `--skip-package` for a linked dependency or a workspace managed elsewhere. Projects without a direct dependency keep their package setup.

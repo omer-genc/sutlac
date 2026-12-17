@@ -9,6 +9,7 @@ import { splitDoc } from "./body";
 import { type Config, DEFAULT_CONFIG, normalizeConfig } from "./config";
 import { findCycles } from "./deps";
 import { parseFrontmatter } from "./docs";
+import { SPRINT_STATES, sprintState } from "./sprints";
 
 export type Problem = { file: string; line: number; message: string };
 
@@ -104,6 +105,41 @@ export function checkTask(file: string, src: string, ref: string, cfg: Config, s
   return problems;
 }
 
+/** Birbirini bekleyen işler (ya da sprintler) hiçbir zaman başlanabilir olmaz; döngüdeki her dosyaya yazılır. */
+function addCycles(problems: Problem[], graph: { ref: string; after: string[]; file: string; line: number }[]) {
+  for (const cycle of findCycles(graph)) {
+    for (const ref of cycle.slice(0, -1)) {
+      const g = graph.find((x) => x.ref === ref)!;
+      problems.push({ file: g.file, line: g.line, message: `after forms a cycle: ${cycle.join(" → ")}` });
+    }
+  }
+}
+
+const listOf = (v: string | string[] | undefined) => (Array.isArray(v) ? v : one(v) ? [one(v)] : []);
+
+/** Sprint dosyası: durum, kapanış tarihi, öncelik ve `after`. `status` isteğe bağlıdır (eski dosyalarda yoktur). */
+export function checkSprint(file: string, src: string, num: number, cfg: Config, sprints: ReadonlySet<number>): Problem[] {
+  const problems: Problem[] = [];
+  const add = (key: string, message: string) => problems.push({ file, line: lineOf(src, key), message });
+  const { fields } = parseFrontmatter(src);
+  const status = one(fields.status);
+  const closed = one(fields.closed);
+  const known = (SPRINT_STATES as readonly string[]).includes(status);
+  // Kapanmış sprintteki tanınmayan durum zararsızdır; açık sprintte yazım hatası sprinti aktif yapar.
+  if (status && !known && !closed) add("status", `sprint status "${status}" is not valid (valid: ${SPRINT_STATES.join(", ")})`);
+  if (status === "closed" && !closed) add("status", "the sprint is closed but the closed date is empty");
+  if (known && status !== "closed" && closed) add("status", `sprint status is "${status}" but closed is set (${closed})`);
+  const priorityIds = cfg.priorities.map((p) => p.id);
+  const priority = one(fields.priority);
+  if (priority && !closed && !priorityIds.includes(priority)) add("priority", `priority "${priority}" is not in config.json (valid: ${valid(priorityIds)})`);
+  for (const n of listOf(fields.after)) {
+    if (!/^\d+$/.test(n)) add("after", `after lists "${n}", which is not a sprint number`);
+    else if (Number(n) === num) add("after", `after lists the sprint itself (${num})`);
+    else if (!sprints.has(Number(n))) add("after", `after lists sprint ${n}, which does not exist`);
+  }
+  return problems;
+}
+
 /** `docsRel`: docs klasörünün repo köküne göre yolu. İş ve sprint dosyalarının sayısını da döner. */
 export function checkFormat(repo: string, docsRel: string): { problems: Problem[]; count: number } {
   const dir = join(repo, docsRel);
@@ -119,19 +155,25 @@ export function checkFormat(repo: string, docsRel: string): { problems: Problem[
   const problems: Problem[] = [];
 
   const sprintFiles = names("sprints", /^sprint-(\d+)\.md$/);
+  const sprints = new Set(sprintFiles.map((s) => s.n));
+  const order: { ref: string; after: string[]; file: string; line: number }[] = [];
   const open: { file: string; line: number; n: number }[] = [];
   for (const { f, n } of sprintFiles) {
     const src = readFileSync(join(dir, "sprints", f), "utf8");
-    if (!one(parseFrontmatter(src).fields.closed)) open.push({ file: `${docsRel}/sprints/${f}`, line: lineOf(src, "closed"), n });
+    const file = `${docsRel}/sprints/${f}`;
+    const { fields } = parseFrontmatter(src);
+    problems.push(...checkSprint(file, src, n, cfg, sprints));
+    order.push({ ref: String(n), after: listOf(fields.after), file, line: lineOf(src, "after") });
+    if (sprintState({ status: one(fields.status), closed: one(fields.closed) }) === "active") open.push({ file, line: lineOf(src, fields.status ? "status" : "closed"), n });
   }
+  addCycles(problems, order);
   if (open.length > 1) {
     for (const s of open) {
       const others = open.filter((o) => o !== s).map((o) => `sprint-${o.n}`).join(", ");
-      problems.push({ file: s.file, line: s.line, message: `more than one sprint is open (also ${others}); at most one sprint has an empty closed date` });
+      problems.push({ file: s.file, line: s.line, message: `more than one sprint is active (also ${others}); only one can be, a future sprint has \`status: planned\`` });
     }
   }
 
-  const sprints = new Set(sprintFiles.map((s) => s.n));
   const taskFiles = names("tasks", new RegExp(`^${cfg.prefix}-(\\d+)\\.md$`));
   const owners = new Map<string, string>();
   const taskRefs = new Set(taskFiles.map(({ f }) => f.replace(/\.md$/, "")));
@@ -141,20 +183,13 @@ export function checkFormat(repo: string, docsRel: string): { problems: Problem[
     const src = readFileSync(join(dir, "tasks", f), "utf8");
     const ref = f.replace(/\.md$/, "");
     const found = checkTask(file, src, ref, cfg, sprints, taskRefs);
-    const a = parseFrontmatter(src).fields.after;
-    graph.push({ ref, after: Array.isArray(a) ? a : one(a) ? [one(a)] : [], file, line: lineOf(src, "after") });
+    graph.push({ ref, after: listOf(parseFrontmatter(src).fields.after), file, line: lineOf(src, "after") });
     const id = one(parseFrontmatter(src).fields.id);
     const other = id ? owners.get(id) : undefined;
     if (other) found.push({ file, line: lineOf(src, "id"), message: `id "${id}" is also used by ${other}` });
     else if (id) owners.set(id, file);
     problems.push(...found);
   }
-  // Birbirini bekleyen işler hiçbir zaman başlanabilir olmaz; döngüdeki her işe yazılır.
-  for (const cycle of findCycles(graph)) {
-    for (const ref of cycle.slice(0, -1)) {
-      const g = graph.find((x) => x.ref === ref)!;
-      problems.push({ file: g.file, line: g.line, message: `after forms a cycle: ${cycle.join(" → ")}` });
-    }
-  }
+  addCycles(problems, graph);
   return { problems, count: taskFiles.length + sprintFiles.length };
 }

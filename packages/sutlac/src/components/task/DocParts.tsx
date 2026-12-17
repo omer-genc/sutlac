@@ -22,8 +22,9 @@ import { MarkdownSection } from "@/components/markdown/MarkdownEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { LABEL_STYLES, StatusIcon, docLabel, priorityOf, sprintLabel } from "@/lib/display";
+import { LABEL_STYLES, StatusIcon, docLabel, priorityOf, sprintLabel, sprintOption } from "@/lib/display";
 import { cn } from "@/lib/utils";
+import { plannedSprints, sprintState } from "../../sprints";
 import { GHOST_TRIGGER, PropertyRow } from "./PropertyRow";
 import { TagPicker } from "./TagPicker";
 
@@ -197,7 +198,7 @@ export function OptionSelect({
       <SelectTrigger className={GHOST_TRIGGER}>
         <SelectValue placeholder={empty ?? "—"} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="w-auto max-w-80 min-w-(--anchor-width)">
         {empty != null && <SelectItem value={NONE}>{empty}</SelectItem>}
         {all.map((o) => (
           <SelectItem key={o.id} value={o.id}>
@@ -244,7 +245,7 @@ export function TaskProps({
   const patch = (p: Patch) => patchDoc.mutate([doc.path, p]);
   const set = (key: string, value: string | string[] | null) => patch({ fields: { [key]: value } });
   const custom = new Set(cfg.fields.map((f) => f.key));
-  const active = sprints.find((s) => !s.closed);
+  const targets = [...sprints.filter((s) => sprintState(s) === "active"), ...plannedSprints(cfg, sprints)];
   const own = sprints.find((s) => s.num === doc.sprint);
 
   return (
@@ -263,7 +264,7 @@ export function TaskProps({
         />
       </PropertyRow>
       <PropertyRow icon={<FlagBanner className="size-4" />} label="Sprint">
-        {own?.closed ? (
+        {own && sprintState(own) === "closed" ? (
           // Kapanmış sprint: sayfasına git.
           <button className="rounded px-2 py-0.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => onOpenSprint(own.num!)}>
             {sprintLabel(own)} (closed)
@@ -271,7 +272,7 @@ export function TaskProps({
         ) : (
           <OptionSelect
             value={doc.sprint != null ? String(doc.sprint) : null}
-            options={active ? [{ id: String(active.num), label: sprintLabel(active) }] : []}
+            options={targets.map((s) => ({ id: String(s.num), label: sprintOption(s) }))}
             empty="Backlog"
             onChange={(v) => set("sprint", v)}
           />

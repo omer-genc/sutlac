@@ -21,7 +21,7 @@ title: A sentence that describes the behaviour
 status: todo          # {{DOCS}}/config.json > statuses
 tags: []              # {{DOCS}}/config.json > tags
 priority: normal      # {{DOCS}}/config.json > priorities
-sprint: 3             # empty: backlog (see {{DOCS}}/sprints/README.md)
+sprint: 3             # the active sprint or a planned one; empty: backlog (see {{DOCS}}/sprints/README.md)
 after:                # tasks that must be finished first: [{{PREFIX}}-3, {{PREFIX}}-5]; empty: none
 created: 2026-01-15
 closed:
@@ -60,8 +60,9 @@ Comment text (markdown). It uses no `## ` heading and no line of the form `### <
 
 ```bash
 bunx sutlac list                                                  # open tasks: task|status|priority|tags|sprint|title|comments|last comment|waits for
-bunx sutlac list --ready                                          # available for development or testing
+bunx sutlac list --ready                                          # available for development or testing (not in a planned sprint)
 bunx sutlac list --tag api                                        # a tag's open tasks
+bunx sutlac list --sprint 3                                       # a sprint's open tasks (`none`: the backlog)
 grep -l '^status: ready-for-test' {{DOCS}}/tasks/{{PREFIX}}-*.md          # waiting to be tried
 grep -H '^title:' {{DOCS}}/tasks/{{PREFIX}}-*.md                  # title list
 grep -l '^sprint: 3$' {{DOCS}}/tasks/{{PREFIX}}-*.md              # tasks in Sprint 3

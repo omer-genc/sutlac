@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, posix, relative } from "node:path";
 import { type Comment, splitDoc } from "./body";
+import { sprintState } from "./sprints";
 
 /**
  * docs/ üç tür dosya taşır:
  *   task    `tasks/<önek>-N.md`     yapılacak iş; yeri hiç değişmez (önek: config.json `prefix`)
- *   sprint  `sprints/sprint-N.md`   sprint kaydı (tarihler, hedef, devredilenler)
+ *   sprint  `sprints/sprint-N.md`   sprint kaydı (durum, tarihler, hedef, devredilenler; bkz. sprints.ts)
  *   doc     geri kalan her .md       bilgi, karar, rehber; klasörler doküman ağacıdır
  * `tasks/` ve `sprints/` altındaki README'ler biçim belgesidir, listelenmez.
  */
@@ -25,12 +26,13 @@ export type DocMeta = {
   num: number | null;
   /** İşin metindeki adı: `KES-12`; iş değilse null */
   ref: string | null;
+  /** İşin durumu; sprintte her zaman planned | active | closed (dosyada `status` yoksa çıkarılır) */
   status: string | null;
   tags: string[];
   priority: string | null;
   /** İşin sprint numarası (`sprint: 3`) */
   sprint: number | null;
-  /** Bu işten önce bitmesi gereken işler (`after: [KES-3]`), yazıldıkları gibi; bkz. deps.ts */
+  /** Bundan önce bitmesi gerekenler, yazıldıkları gibi: işte işler (`after: [KES-3]`; bkz. deps.ts), sprintte sprint numaraları (`after: [1]`) */
   after: string[];
   created: string | null;
   closed: string | null;
@@ -175,11 +177,11 @@ export class DocStore {
       titleSource: fields.title != null ? "frontmatter" : parts.h1 ? "h1" : "none",
       num,
       ref: kind === "task" ? `${this.prefix}-${num}` : null,
-      status: str(fields.status) ?? bold["Status"] ?? bold["Durum"] ?? null,
+      status: kind === "sprint" ? sprintState({ status: str(fields.status), closed: str(fields.closed) }) : str(fields.status) ?? bold["Status"] ?? bold["Durum"] ?? null,
       tags: Array.isArray(tags) ? tags : tags ? [tags] : [],
       priority: str(fields.priority),
       sprint: kind === "task" ? int(str(fields.sprint)) : null,
-      after: kind !== "task" ? [] : Array.isArray(after) ? after : after ? [after] : [],
+      after: kind === "doc" ? [] : Array.isArray(after) ? after : after ? [after] : [],
       created: str(fields.created) ?? bold["Date"] ?? bold["Tarih"] ?? null,
       closed: str(fields.closed),
       source: str(fields.source) ?? bold["Source"] ?? bold["Kaynak"] ?? null,

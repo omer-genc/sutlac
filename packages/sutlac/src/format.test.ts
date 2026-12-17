@@ -90,8 +90,8 @@ test("olmayan sprinti gösteren iş ve birden fazla açık sprint bulunur", () =
       "docs/tasks/KES-2.md": task("KES-2", { sprint: "next" }),
     }),
   ).toEqual([
-    "sprints/sprint-1.md:4 more than one sprint is open (also sprint-2); at most one sprint has an empty closed date",
-    "sprints/sprint-2.md:4 more than one sprint is open (also sprint-1); at most one sprint has an empty closed date",
+    "sprints/sprint-1.md:4 more than one sprint is active (also sprint-2); only one can be, a future sprint has `status: planned`",
+    "sprints/sprint-2.md:4 more than one sprint is active (also sprint-1); only one can be, a future sprint has `status: planned`",
     "tasks/KES-1.md:7 sprint 7 does not exist (sprints/sprint-7.md)",
     'tasks/KES-2.md:7 sprint "next" is not a number',
   ]);
@@ -124,5 +124,39 @@ test("after: var olmayan iş, işin kendisi ve döngü bulunur; düzgün sıra v
     "tasks/KES-4.md:10 after lists the task itself (KES-4)",
     "tasks/KES-5.md:10 after forms a cycle: KES-5 → KES-6 → KES-5",
     "tasks/KES-6.md:10 after forms a cycle: KES-5 → KES-6 → KES-5",
+  ]);
+});
+
+test("planlanan sprintler tek aktif sprint kuralına takılmaz; durum, öncelik ve sıra denetlenir", () => {
+  const planned = (extra: string) => `---\nname: Plan\nstatus: planned\n${extra}start:\nend:\nclosed:\n---\n\n## Goal\n`;
+  expect(
+    repoWith({
+      "docs/sprints/sprint-1.md": sprint(""),
+      "docs/sprints/sprint-2.md": planned("priority: high\nafter: [1]\n"),
+      "docs/sprints/sprint-3.md": planned("after: [1, 2]\n"),
+      "docs/tasks/KES-1.md": task("KES-1", { sprint: "3" }),
+    }),
+  ).toEqual([]);
+  expect(
+    repoWith({
+      "docs/sprints/sprint-1.md": "---\nstatus: planed\nclosed:\n---\n",
+      "docs/sprints/sprint-2.md": "---\nstatus: closed\nclosed:\n---\n",
+      "docs/sprints/sprint-3.md": "---\nstatus: planned\nclosed: 2026-10-10\n---\n",
+      "docs/sprints/sprint-4.md": planned("priority: urgent\nafter: [4, 9, x]\n"),
+      "docs/sprints/sprint-5.md": planned("after: [6]\n"),
+      "docs/sprints/sprint-6.md": planned("after: 5\n"),
+      // Eski kapanmış sprintteki tanınmayan durum sorun sayılmaz.
+      "docs/sprints/sprint-7.md": "---\nstatus: bitti\nclosed: 2026-10-10\n---\n",
+    }),
+  ).toEqual([
+    'sprints/sprint-1.md:2 sprint status "planed" is not valid (valid: planned, active, closed)',
+    "sprints/sprint-2.md:2 the sprint is closed but the closed date is empty",
+    'sprints/sprint-3.md:2 sprint status is "planned" but closed is set (2026-10-10)',
+    'sprints/sprint-4.md:4 priority "urgent" is not in config.json (valid: high, normal, low)',
+    "sprints/sprint-4.md:5 after lists the sprint itself (4)",
+    "sprints/sprint-4.md:5 after lists sprint 9, which does not exist",
+    'sprints/sprint-4.md:5 after lists "x", which is not a sprint number',
+    "sprints/sprint-5.md:4 after forms a cycle: 5 → 6 → 5",
+    "sprints/sprint-6.md:4 after forms a cycle: 5 → 6 → 5",
   ]);
 });

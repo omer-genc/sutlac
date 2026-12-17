@@ -18,7 +18,7 @@ This skill runs in the **main checkout** (outside a worktree); if `.git` is a fi
 
 For each `PREFIX-N`, read the file from start to finish: `## Context`, `## Acceptance`, `## To-do`, `## Notes`, `## Comments`. The gates are the same as `/task-start` Step 4:
 
-- Only hand out available development tasks from `bunx sutlac list --ready --stage dev`. Never assign active work to another worker.
+- Only hand out available development tasks from `bunx sutlac list --ready --stage dev`. Never assign active work to another worker. A task in a planned sprint is not in that list: its sprint hasn't started, so it is not handed out unless the user moves it into the active sprint.
 - A task that waits for an open task (its `after` field; the `waits for` column of `bunx sutlac list`) is not handed out, and two tasks one of which comes after the other are never handed out together: the later one starts from a branch that does not have the earlier one's work. `bunx sutlac list --ready` gives the candidates. Hand out the earlier one, and the later one after it is collected.
 - If there is no Acceptance section, or it is not observable, do not hand the task out: the sub-session cannot know what to collect evidence against. Write it with the user first.
 - A task that needs a design decision and has not been discussed with the user (two readings lead to different work) is discussed here, or a design comment is written; the sub-session can ask the user, but that question splits the user between two windows.

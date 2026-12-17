@@ -11,8 +11,10 @@ import type { HTMLBundle } from "bun";
 import { joinDoc, nowStamp, safeCommentBody, splitDoc, withTitle } from "./body";
 import { type Config, DEFAULT_CONFIG, normalizeConfig, serializeConfig } from "./config";
 import { DocStore } from "./docs";
-import { type FieldValue, newDocSource, newSprintSource, newTaskSource, setFields, slugify, withClosed } from "./edit";
+import { type FieldValue, newDocSource, newTaskSource, setFields, slugify, withClosed } from "./edit";
 import { IMAGE_DIR, IMAGE_MIME, IMAGE_NAME, IMAGE_TYPES, MAX_IMAGE_BYTES, imageId } from "./images";
+import { type SprintInput, createSprint, finishSprint, moveTasks, setSprintFields, startSprint } from "./sprint-ops";
+import { sprintState } from "./sprints";
 
 /** `given` (--dir / DOCS_DIR) ya da `from`'dan yukarı doğru ilk `docs/config.json`'ın klasörü. */
 export function findRoot(given?: string, from = process.cwd()): string {
@@ -106,6 +108,10 @@ async function writeGuard(req: Request, fn: () => Promise<Response>): Promise<Re
     return json({ error: e instanceof Error ? e.message : String(e) }, 400);
   }
 }
+
+/** Sprint uçları: kurala uymayan istek (aktif sprint varken başlatma gibi) 422 döner. */
+const sprintGuard = (req: Request, fn: () => Promise<Response>) =>
+  writeGuard(req, () => fn().catch((e) => json({ error: e instanceof Error ? e.message : String(e) }, 422)));
 
 /** Dosyayı okuyup `edit` ile dönüştürür ve yazar; güncel belgeyi döner. */
 async function rewrite(path: string, edit: (src: string) => string | Response): Promise<Response> {
@@ -226,41 +232,48 @@ function serve(port: number) {
             });
           }),
       },
-      // Sprint başlatır: { name?, end? }. Aynı anda tek aktif sprint olur.
+      // Yeni sprint: { name?, start?, end?, priority?, after?, planned? }. `planned` yoksa bugün başlar
+      // (aynı anda tek aktif sprint olur); `planned: true` gelecek sprint açar. Kurallar: sprint-ops.ts.
       "/api/sprints": {
         POST: (req) =>
-          writeGuard(req, async () => {
-            const b = (await req.json()) as { name?: string; end?: string };
-            const sprints = store.list().filter((d) => d.kind === "sprint");
-            const active = sprints.find((s) => !s.closed);
-            if (active) return json({ error: `${active.title} is still open; finish it first.` }, 422);
-            const num = Math.max(0, ...sprints.map((s) => s.num ?? 0)) + 1;
-            mkdirSync(resolve(root, "sprints"), { recursive: true });
-            await Bun.write(resolve(root, "sprints", `sprint-${num}.md`), newSprintSource({ name: b.name ?? "", end: b.end }));
+          sprintGuard(req, async () => {
+            const { planned, ...input } = (await req.json()) as SprintInput & { planned?: boolean };
+            const num = createSprint(store, loadConfig(configFile), input, planned === true);
             return json(store.get(`sprints/sprint-${num}`), 201);
           }),
       },
-      // Aktif sprinti kapatır: bitmemiş işleri backlog'a (sprint alanı boş) alır ve sprint
-      // dosyasına `## Devredilenler` olarak yazar. Bitmiş işler sprintte kalır (arşiv).
+      // Sprint alanları: { num, fields: { name?, priority?, after?, start?, end? } }; boş değer alanı siler.
+      "/api/sprints/fields": {
+        POST: (req) =>
+          sprintGuard(req, async () => {
+            const { num, fields } = (await req.json()) as { num: number; fields: SprintInput };
+            setSprintFields(store, loadConfig(configFile), num, fields);
+            return json(store.get(`sprints/sprint-${num}`));
+          }),
+      },
+      // Planlanan sprinti başlatır: { num, end?, force? }
+      "/api/sprints/start": {
+        POST: (req) =>
+          sprintGuard(req, async () => {
+            const { num, end, force } = (await req.json()) as { num: number; end?: string; force?: boolean };
+            startSprint(store, loadConfig(configFile), num, { end, force });
+            return json(store.get(`sprints/sprint-${num}`));
+          }),
+      },
+      // Aktif sprinti kapatır: { to? }. Bitmemiş işler `to` sprintine, yoksa backlog'a gider.
       "/api/sprints/finish": {
         POST: (req) =>
-          writeGuard(req, async () => {
-            const all = store.list();
-            const sprint = all.find((d) => d.kind === "sprint" && !d.closed);
-            if (!sprint) return json({ error: "No active sprint" }, 422);
-            const cfg = loadConfig(configFile);
-            const closedIds = new Set(cfg.statuses.filter((s) => s.closed).map((s) => s.id));
-            const open = all.filter((d) => d.kind === "task" && d.sprint === sprint.num && !closedIds.has(d.status ?? ""));
-            for (const t of open) {
-              const file = fileOf(t.path)!;
-              await Bun.write(file, setFields(await Bun.file(file).text(), { sprint: null }));
-            }
-            return rewrite(sprint.path, (src) => {
-              const parts = splitDoc(setFields(src, { closed: nowStamp().slice(0, 10) }), { leadBlock: false });
-              const list = open.map((t) => `- ${cfg.prefix}-${t.num} ${t.title}`).join("\n");
-              const body = open.length ? `${parts.body.trim()}\n\n## Carried over\n\n${list}`.trim() : parts.body;
-              return joinDoc({ ...parts, body });
-            });
+          sprintGuard(req, async () => {
+            const { to } = (await req.json()) as { to?: number | null };
+            return json(store.get(finishSprint(store, loadConfig(configFile), to ?? null).path));
+          }),
+      },
+      // İşleri bir sprinte ya da (`to: null`) backlog'a taşır: { tasks: ["KES-1"], to }
+      "/api/sprints/move": {
+        POST: (req) =>
+          sprintGuard(req, async () => {
+            const { tasks, to } = (await req.json()) as { tasks: string[]; to: number | null };
+            return json({ moved: moveTasks(store, loadConfig(configFile), tasks, to) });
           }),
       },
       // Yeni doküman: { folder, title }. `decisions/` altında sıradaki karar numarasıyla.
@@ -300,6 +313,10 @@ function serve(port: number) {
               fields?: Record<string, string>;
             };
             if (!t.title?.trim()) return json({ error: "Title is required" }, 422);
+            if (t.sprint != null) {
+              const sprint = store.get(`sprints/sprint-${t.sprint}`);
+              if (!sprint || sprintState(sprint) === "closed") return json({ error: `Sprint ${t.sprint} does not exist or is closed` }, 422);
+            }
             const cfg = loadConfig(configFile);
             mkdirSync(resolve(root, "tasks"), { recursive: true });
             const taskFile = new RegExp(`^${cfg.prefix}-(\\d+)\\.md$`);

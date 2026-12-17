@@ -14,8 +14,9 @@ bunx sutlac                                            # UI on :4400
 | `sutlac init` | Creates the `docs/` skeleton (`--prefix`, `--title`, `--dir`) |
 | `sutlac list` | Open tasks, one per line (`--all`, `--tag`, `--json`). The last column lists the open tasks each one waits for (its `after` field); `--ready` lists available development and test tasks without open prerequisites |
 | `sutlac next` | Next task number |
-| `sutlac brief` | A few lines for the start of a session: active sprint, started tasks, how many are waiting. The session-start hook prints it |
+| `sutlac brief` | A few lines for the start of a session: active and planned sprints, started tasks, how many are waiting. The session-start hook prints it |
 | `sutlac set` | Writes one field of a task: `sutlac set KES-12 status in-progress`. Fields: `status`, `priority`, `sprint` (`<n>` or `none`), `tags` (`a,b` or `none`), `after` (`KES-3,KES-5` or `none`: the tasks that must be finished first). Values are checked against `config.json`; a closed status fills in the `closed` date |
+| `sutlac sprint` | Lists the sprints: active, planned in the order they will start, closed. `sprint plan "Name"` adds a future sprint (`--priority`, `--after 1,2`, `--start`, `--end`), `sprint set <n> <field> <value>` edits one, `sprint add <n\|none> <tasks>` moves tasks, `sprint start <n>` starts a planned sprint, `sprint finish --to <n>` closes the active one and moves unfinished tasks to a planned sprint (without `--to`: to the backlog) |
 | `sutlac comment` | Appends a comment to a task under a date-time heading: `sutlac comment KES-12 "text"`, or the text on stdin |
 | `sutlac check` | Verifies that paths and image links mentioned in your docs exist in the repo, and that task and sprint files are well-formed (valid values, dates, sections) |
 | `sutlac skills` | Installs Claude Code by default. Choose `--agent codex` or `--agent both`. Use `--no-hooks` to skip hooks or `--to` for a custom Claude directory. |

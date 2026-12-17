@@ -70,7 +70,7 @@ A criterion that can't be observed ("the code will be cleaner") can't be proven 
 
 ### Fields
 
-- `status: todo`. Don't start a task opened for someone else and don't put it in a sprint: `sprint` stays empty unless the user says otherwise.
+- `status: todo`. Don't start a task opened for someone else and don't put it in a sprint: `sprint` stays empty unless the user says otherwise. If the user names a sprint, it can be the active one or a planned one (`bunx sutlac sprint` lists them); write its number.
 - `priority`: `normal` unless the user said otherwise. A data leak in production, an authorization hole or a bug that stops the customer is `high`; if so, propose it.
 - `title` is a sentence, not a label: "Order list doesn't apply branch scope", not "Order bug".
 - `created`: `date +%F`.
