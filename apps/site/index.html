@@ -27,6 +27,7 @@
         </svg>sütlaç</a>
       <nav aria-label="Sections">
         <a href="#install">Get started</a>
+        <a href="#folder">Folder</a>
         <a href="#flow">Skills</a>
         <a href="#name">The cat</a>
       </nav>
@@ -49,9 +50,11 @@
           Every task is a <code>.md</code> file: it lands in the same commit as the code, travels on the same branch and is searchable with <code>grep</code>. Sütlaç adds a local board, a
           CLI and skills for Claude Code and Codex that open, hand out, collect and close the work.
         </p>
-        <pre class="cmd" aria-label="Quick start"><code><span class="p">$</span> bun add -d sutlac
-<span class="p">$</span> bunx sutlac init --prefix KES
-<span class="p">$</span> bunx sutlac</code></pre>
+        <p class="prompt-label">Paste this into Claude Code or Codex:</p>
+        <div class="prompt">
+          <code id="prompt-hero">Set up sütlaç in this repo by following https://sutlac.omergenc.net/llms.txt</code>
+          <button class="copy" type="button" data-copy="prompt-hero">Copy</button>
+        </div>
 
         <div class="board" role="img" aria-label="Board example: task cards in Todo, In Progress, Ready for Test and Done columns">
           <div class="col">
@@ -91,29 +94,43 @@
 
       <section id="install">
         <h2>Get started</h2>
-        <p class="sub">You need <a href="https://bun.sh">Bun</a> 1.3 or later and Git.</p>
+        <p class="sub">No install steps to follow: your agent reads them and does the work. You need <a href="https://bun.sh">Bun</a> 1.3 or later and Git.</p>
         <ol class="steps">
           <li>
-            <h3>Set up the folder</h3>
-            <p>Run it at the repo root. It creates <code>docs/</code> with a config and empty folders for tasks and sprints, and never touches a file that already exists. <code>--prefix</code> sets the task numbers (<code>KES-1</code>, <code>KES-2</code> …).</p>
-            <pre><code>bun add -d sutlac
-bunx sutlac init --prefix KES</code></pre>
+            <h3>Paste the prompt</h3>
+            <p>Open Claude Code or Codex at your repo root and paste:</p>
+            <div class="prompt">
+          <code id="prompt-start">Set up sütlaç in this repo by following https://sutlac.omergenc.net/llms.txt</code>
+          <button class="copy" type="button" data-copy="prompt-start">Copy</button>
+        </div>
           </li>
           <li>
-            <h3>Add the skills</h3>
-            <p>As a Claude Code plugin:</p>
-            <pre><code>/plugin marketplace add omer-genc/sutlac
-/plugin install sutlac@sutlac</code></pre>
-            <p>Or copy them into the repo, for Claude Code and Codex:</p>
-            <pre><code>bunx sutlac skills --agent both</code></pre>
+            <h3>Answer one question</h3>
+            <p>The agent asks for a task prefix (<code>KES</code> → <code>KES-1</code>, <code>KES-2</code> …) and which agent the skills are for. Then it installs the package, creates <code>docs/</code>, adds the skills, notes the project's check command in <code>CLAUDE.md</code> or <code>AGENTS.md</code> and runs the check.</p>
           </li>
           <li>
             <h3>Open the board</h3>
             <pre><code>bunx sutlac</code></pre>
-            <p>It opens <code>http://localhost:4400</code>. Every change is written straight to the <code>.md</code> file.</p>
+            <p>Start a new agent session so the skills load, then try <code>/task-open</code>.</p>
           </li>
         </ol>
-        <p class="sub">Commands, file format and settings are in the <a href="https://github.com/omer-genc/sutlac#readme">README</a>.</p>
+        <p class="sub">Want to see what the agent will do? Read <a href="/llms.txt">llms.txt</a>. Everything else is in the <a href="https://github.com/omer-genc/sutlac#readme">README</a>.</p>
+      </section>
+
+      <section id="folder">
+        <h2>What's in <code>docs/</code></h2>
+        <p class="sub">Plain markdown files, committed with your code. Every <code>.md</code> outside <code>tasks/</code> and <code>sprints/</code> shows up in the docs tree.</p>
+        <pre class="tree" aria-label="Folder structure"><code>docs/
+├── config.json   <span class="p"># prefix and settings</span>
+├── README.md     <span class="p"># how the folder works</span>
+├── tasks/
+│   ├── KES-1.md  <span class="p"># one file per task</span>
+│   └── KES-2.md
+├── sprints/      <span class="p"># optional</span>
+│   └── sprint-1.md
+├── knowledge/    <span class="p"># lasting notes</span>
+├── decisions/    <span class="p"># 0001-short-title.md</span>
+└── images/       <span class="p"># pasted screenshots</span></code></pre>
       </section>
 
       <section id="flow">
@@ -144,7 +161,7 @@ bunx sutlac init --prefix KES</code></pre>
 
     <footer>
       <span>sütlaç · MIT · named after a white cat</span>
-      <span><a href="https://github.com/omer-genc/sutlac">GitHub</a> · <a href="https://www.npmjs.com/package/sutlac">npm</a> · Runs on Bun</span>
+      <span><a href="https://github.com/omer-genc/sutlac">GitHub</a> · <a href="https://www.npmjs.com/package/sutlac">npm</a> · <a href="/llms.txt">llms.txt</a> · Runs on Bun</span>
     </footer>
     <script>
       // Tema düğmesi: görünen temanın tersini seçer ve hatırlar.
@@ -160,6 +177,28 @@ bunx sutlac init --prefix KES</code></pre>
       });
       system.addEventListener("change", label);
       label();
+
+      // Kopyala düğmeleri: istemi panoya yazar, kısa süre "Copied" gösterir.
+      // Clipboard API izin vermezse metin seçilip execCommand ile kopyalanır; o da olmazsa seçili kalır.
+      for (const b of document.querySelectorAll("[data-copy]")) {
+        b.addEventListener("click", async () => {
+          const el = document.getElementById(b.dataset.copy);
+          let ok = false;
+          try {
+            await navigator.clipboard.writeText(el.textContent);
+            ok = true;
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+            try { ok = document.execCommand("copy"); } catch {}
+            if (ok) getSelection().removeAllRanges();
+          }
+          b.textContent = ok ? "Copied" : "Press ⌘C";
+          setTimeout(() => (b.textContent = "Copy"), 1600);
+        });
+      }
     </script>
   </body>
 </html>

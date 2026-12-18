@@ -1,0 +1,55 @@
+# sütlaç
+
+> Issue tracking in a repo's `docs/` folder. Every task is a markdown file committed with the code. Sütlaç adds a local board (`bunx sutlac`), a CLI and six skills for Claude Code and Codex that open, start, hand out, collect and close tasks. No external service, no MCP.
+
+Source and full reference: https://github.com/omer-genc/sutlac
+
+## Set it up in this repo
+
+You are an AI coding agent and the user asked you to set up sütlaç in the repository you are working in. Follow these steps in order, at the repo root. Tell the user briefly what you are doing; do not commit or push unless they ask.
+
+1. **Check the basics.** The folder must be a Git repository and `bun --version` must print 1.3 or later. If Bun is missing, stop and ask the user to install it from https://bun.sh. If `docs/config.json` already exists, sütlaç is already set up: skip to step 5.
+
+2. **Ask two questions in one message.**
+   - Task prefix: short, letters and digits, starting with a letter. Tasks will be named `PREFIX-1`, `PREFIX-2`... Suggest one from the repo name (e.g. `KES` for "kestane").
+   - Which agent the skills are for: Claude Code, Codex, or both. Default to the one you are.
+
+3. **Install the package and create the folder.**
+
+   ```bash
+   bun add -d sutlac
+   bunx sutlac init --prefix <PREFIX> --title "<Repo name>"
+   ```
+
+   `bun add` creates a `package.json` if there is none; if the user does not want one, skip it and use `bunx sutlac@latest` instead of `bunx sutlac` everywhere. `init` creates `docs/config.json`, `docs/README.md`, `docs/tasks/`, `docs/sprints/`, `docs/knowledge/`, `docs/decisions/` and `docs/images/`, and never overwrites an existing file.
+
+4. **Add the skills and hooks** for the agent(s) the user chose:
+
+   ```bash
+   bunx sutlac skills                  # Claude Code: .claude/skills/, .claude/hooks/sutlac/, .claude/settings.json
+   bunx sutlac skills --agent codex    # Codex: .agents/skills/, .codex/hooks/sutlac/, .codex/hooks.json
+   bunx sutlac skills --agent both     # both
+   ```
+
+   Claude Code users who prefer the plugin can run `/plugin marketplace add omer-genc/sutlac` and `/plugin install sutlac@sutlac` themselves instead; they should not use both, or the skills appear twice.
+
+5. **Describe the project for the skills.** The skills read project rules from the root `CLAUDE.md` (Claude Code) or `AGENTS.md` (Codex). Create the file if it is missing, and add a short section, without removing anything already there:
+
+   ```markdown
+   ## Tasks
+
+   Tasks are tracked with sütlaç: `docs/tasks/<PREFIX>-N.md`, format in `docs/tasks/README.md`.
+   Check before closing a task: `<the project's test / lint / typecheck command>`.
+   Commits: <the project's commit style, e.g. Conventional Commits; mention <PREFIX>-N>.
+   ```
+
+   Fill in the check command and commit style from the repo (package scripts, Makefile, CI config, recent `git log`). If you cannot tell, ask the user.
+
+6. **Ignore the worktree reports.** Add `.worktree/` to `.gitignore` if it is not there.
+
+7. **Verify.** Run `bunx sutlac check`; it must pass.
+
+8. **Tell the user** what was created and how to use it:
+   - `bunx sutlac` opens the board at http://localhost:4400.
+   - Start a new agent session so the skills load, then use `/task-open` to write a task and `/task-start` to work on one (with the plugin: `/sutlac:task-open`; in Codex: `$task-open`).
+   - Later, `bunx sutlac@latest upgrade` updates the package, the docs and the skills.
