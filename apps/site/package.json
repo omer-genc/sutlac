@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun ./index.html --port 4500",
-    "build": "bun build ./index.html --outdir dist --minify && cp llms.txt dist/",
+    "build": "bun build ./index.html --outdir dist --minify && cp llms.txt _headers dist/",
     "typecheck": "true",
     "deploy": "bun run build && bunx wrangler deploy"
   }
