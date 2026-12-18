@@ -108,7 +108,8 @@ h3 { font-size: 1.05rem; }
 .sub { color: var(--muted); max-width: 65ch; }
 
 code { font-family: var(--mono); font-size: 0.9em; }
-:not(pre) > code { background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 0.1em 0.35em; border-radius: 0.3em; }
+/* Uzun satır içi kod (ör. `a|b|c|…`) dar ekranda sayfayı yatay taşırmasın. */
+:not(pre) > code { background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 0.1em 0.35em; border-radius: 0.3em; overflow-wrap: break-word; }
 pre {
   /* Kod blokları her iki kipte de koyu; miras alınan renkler yeniden verilir. */
   color-scheme: dark;
