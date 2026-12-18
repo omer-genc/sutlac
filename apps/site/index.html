@@ -7,6 +7,13 @@
     <title>Sütlaç · issue tracking in your repo's docs/ folder</title>
     <meta name="description" content="Tasks, sprints and decisions are markdown files in your repo. Sütlaç adds a local board, a CLI and skills for Claude Code and Codex on top of them." />
     <link rel="stylesheet" href="./styles.css" />
+    <script>
+      // Kayıtlı seçim varsa boyamadan önce uygulanır; yoksa sistem tercihi geçerli kalır.
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
   </head>
   <body>
     <header class="top">
@@ -20,11 +27,21 @@
         </svg>sütlaç</a>
       <nav aria-label="Sections">
         <a href="#install">Install</a>
+        <a href="#ui">UI</a>
         <a href="#flow">Skills</a>
-        <a href="#commands">Commands</a>
+        <a href="#commands">CLI</a>
         <a href="#files">File format</a>
         <a href="#name">The cat</a>
       </nav>
+      <div class="actions">
+        <button class="icon" id="theme" type="button" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" /></svg>
+        </button>
+        <a class="icon" href="https://github.com/omer-genc/sutlac" aria-label="sütlaç on GitHub" title="GitHub">
+          <svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+        </a>
+      </div>
     </header>
 
     <main id="top">
@@ -35,7 +52,8 @@
           Every task is a <code>.md</code> file: it lands in the same commit as the code, travels on the same branch and is searchable with <code>grep</code>. Sütlaç adds a local board, a
           CLI and skills for Claude Code and Codex that open, hand out, collect and close the work.
         </p>
-        <pre class="cmd" aria-label="Quick start"><code><span class="p">$</span> bunx sutlac init --prefix KES
+        <pre class="cmd" aria-label="Quick start"><code><span class="p">$</span> bun add -d sutlac
+<span class="p">$</span> bunx sutlac init --prefix KES
 <span class="p">$</span> bunx sutlac</code></pre>
 
         <div class="board" role="img" aria-label="Board example: task cards in Todo, In Progress, Ready for Test and Done columns">
@@ -49,7 +67,7 @@
             <div class="card"><small>KES-120</small>Order status shows the wrong value<span class="tag teal">mobile</span><span class="tag purple">api</span></div>
           </div>
           <div class="col">
-            <h3><i class="dot purple"></i>Ready for Test <b>1</b></h3>
+            <h3><i class="dot orange"></i>Ready for Test <b>1</b></h3>
             <div class="card"><small>KES-98 · 💬 2</small>Branch users only see their own orders<span class="tag orange">web</span></div>
           </div>
           <div class="col">
@@ -66,89 +84,385 @@
         </article>
         <article>
           <h2>CLI</h2>
-          <p><code>list</code>, <code>next</code>, <code>check</code>: small commands that give an agent and a human the same one-line answer. No runtime dependencies, just Bun.</p>
+          <p><code>list</code>, <code>next</code>, <code>set</code>, <code>comment</code>, <code>sprint</code>, <code>check</code>, <code>upgrade</code>: small commands that give an agent and a human the same one-line answer. No runtime dependencies, just Bun.</p>
         </article>
         <article>
           <h2>Skills</h2>
-          <p>Six skills carry a task through its whole life: search and open, pick up, hand out to parallel sessions, do it in a worktree, collect and merge, close with evidence.</p>
+          <p>Six skills carry a task through its whole life: search and open, pick up, hand out to parallel sessions, do it in a worktree, collect and merge, close with evidence. They work in Claude Code and in Codex.</p>
         </article>
       </section>
 
+      <nav class="toc" aria-label="Documentation">
+        <h2>Documentation</h2>
+        <ol>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#ui">The UI</a></li>
+          <li><a href="#workflow">Statuses and workflow</a></li>
+          <li><a href="#flow">Skills</a></li>
+          <li><a href="#customize">What a project can change</a></li>
+          <li><a href="#sprints">Sprints</a></li>
+          <li><a href="#commands">Command reference</a></li>
+          <li><a href="#codex">Codex and Claude Code together</a></li>
+          <li><a href="#hooks">Hooks</a></li>
+          <li><a href="#files">File format</a></li>
+          <li><a href="#config">config.json</a></li>
+          <li><a href="#images">Images</a></li>
+          <li><a href="#check">Check</a></li>
+          <li><a href="#upgrade">Upgrade</a></li>
+        </ol>
+      </nav>
+
       <section id="install">
         <h2>Install</h2>
+        <p class="sub">Sütlaç needs <a href="https://bun.sh">Bun</a> 1.3 or later and Git. The published package has no runtime dependencies.</p>
         <ol class="steps">
           <li>
             <h3>Set up the folder</h3>
-            <p>Run it at the repo root. It creates <code>docs/config.json</code>, the format docs and empty folders, and never touches a file that already exists.</p>
+            <p>Run it at the repo root. It creates <code>docs/config.json</code>, the format docs (<code>docs/README.md</code>, <code>docs/tasks/README.md</code>, <code>docs/sprints/README.md</code>) and the empty folders <code>tasks/</code>, <code>sprints/</code>, <code>knowledge/</code>, <code>decisions/</code>, <code>images/</code>. It never touches a file that already exists, so running it twice is safe.</p>
             <pre><code>bun add -d sutlac
 bunx sutlac init --prefix KES --title "Project Docs"</code></pre>
+            <p><code>--prefix</code> sets the task number prefix (<code>KES</code> → <code>KES-12</code>; letters and digits, starting with a letter; default <code>TASK</code>). <code>--title</code> is the name in the UI (default <code>Docs</code>). <code>--dir</code> puts the folder somewhere other than <code>docs/</code>.</p>
           </li>
           <li>
             <h3>Add the skills</h3>
-            <p>For Codex and Claude Code together, run <code>bunx sutlac skills --agent both</code>. If the Claude plugin is already installed, use <code>--agent codex</code>.</p>
-            <p>As a Claude Code plugin (skills appear as <code>/sutlac:task-open</code>, hooks come along):</p>
+            <p>Pick <strong>one</strong> way for Claude Code; using both makes the skills show up twice.</p>
+            <p><strong>Plugin</strong> (recommended: one place to update, hooks come along; skills are named <code>/sutlac:task-open</code> and so on):</p>
             <pre><code>/plugin marketplace add omer-genc/sutlac
 /plugin install sutlac@sutlac</code></pre>
-            <p>or by copying the files into the repo (<code>.claude/skills/</code>, <code>.claude/hooks/sutlac/</code>, <code>settings.json</code>):</p>
+            <p><strong>Copy</strong> into the repo (checked in, editable per project; skills are named <code>/task-open</code>). Writes <code>.claude/skills/</code>, <code>.claude/hooks/sutlac/</code> and the hook entries in <code>.claude/settings.json</code>:</p>
             <pre><code>bunx sutlac skills</code></pre>
+            <p><strong>Codex</strong>, alone or next to Claude Code (see <a href="#codex">Codex and Claude Code together</a>):</p>
+            <pre><code>bunx sutlac skills --agent both    # Claude Code + Codex, copied into the project
+bunx sutlac skills --agent codex   # Codex only, e.g. when Claude already uses the plugin</code></pre>
           </li>
           <li>
             <h3>Describe your project</h3>
-            <p>The skills assume nothing project-specific. Put your check command (e.g. <code>bun run check</code>), commit style and any parallel-work rules in the root <code>CLAUDE.md</code>; they read it from there.</p>
+            <p>The skills assume nothing project-specific. Put your check command (e.g. <code>bun run check</code>), commit style and any parallel-work rules in the root <code>CLAUDE.md</code> (or <code>AGENTS.md</code> for Codex); they read it from there. Add <code>.worktree/</code> to <code>.gitignore</code>: sub-sessions write their report there. If the repo has <code>scripts/worktree-setup.sh</code>, it runs at the start of every worktree session (copying env files, picking ports and similar).</p>
+          </li>
+          <li>
+            <h3>Open the UI</h3>
+            <pre><code>bunx sutlac                 # http://localhost:4400, opens the browser
+bunx sutlac --port 4500 --no-open</code></pre>
           </li>
         </ol>
+        <p class="sub">To try an unpublished build: run <code>bun run build</code> in <code>packages/sutlac</code> of a clone, then <code>bun add -d /absolute/path/to/sutlac/packages/sutlac</code>.</p>
+      </section>
+
+      <section id="ui">
+        <h2>The UI</h2>
+        <p class="sub"><code>bunx sutlac</code> serves the UI on port 4400. Every change is written straight to the md file, and when a file changes elsewhere (an agent, <code>git pull</code>, your editor) the page refreshes itself.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Page</th><th scope="col">What</th></tr></thead>
+            <tbody>
+              <tr><td>Board</td><td>Tasks in status columns; dragging a card writes <code>status</code>. Without an active sprint: every open task, plus tasks closed in the last 7 days. With an active sprint: that sprint's tasks only. The selector opens the board of any other sprint, planned or closed. A task waiting for another (<code>after</code>) is marked</td></tr>
+              <tr><td>Backlog</td><td>Open tasks in neither the active sprint nor a planned one; "Add to sprint" moves them into the active or a planned sprint</td></tr>
+              <tr><td>All tasks</td><td>Every task, with status, tag and priority filters</td></tr>
+              <tr><td>Sprints</td><td>Active, planned in the order they will start, closed. "Plan sprint" adds a future sprint; its page edits name, priority, order (<code>after</code>) and dates, moves tasks and starts it</td></tr>
+              <tr><td>Archive</td><td>Closed tasks that have no sprint or whose sprint is closed. Computed: no file is moved</td></tr>
+              <tr><td>Docs</td><td>Folder tree of every <code>.md</code> outside <code>tasks/</code> and <code>sprints/</code> on the left, page on the right. A new folder adds a new section</td></tr>
+              <tr><td>Settings</td><td>Editor for <code>config.json</code>: tags, statuses, priorities, custom fields</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 class="h">Editor</h3>
+        <ul class="list">
+          <li>On save, unchanged paragraphs, lists and tables stay exactly as they are in the file; only the edited block is rewritten. "Source" opens the whole file, frontmatter included, as plain text (<kbd>⌘S</kbd> / <kbd>Ctrl S</kbd> saves).</li>
+          <li>Mermaid code blocks are drawn as diagrams; other code blocks are highlighted.</li>
+          <li>Paste or drop an image into the editor or a comment: it is written to <code>docs/images/</code> and linked with a relative path (see <a href="#images">Images</a>).</li>
+          <li>Relative <code>.md</code> links open inside the UI with <kbd>⌘</kbd>/<kbd>Ctrl</kbd>-click.</li>
+          <li>New task dialog: <kbd>Enter</kbd> moves from the title to the description, <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>Enter</kbd> creates it.</li>
+          <li>Comments are shown apart from the body and are appended to the <code>## Comments</code> section at the end of the file.</li>
+        </ul>
+      </section>
+
+      <section id="workflow">
+        <h2>Statuses and workflow</h2>
+        <p class="sub">The statuses come from <code>config.json</code> and can be changed in Settings. A new project starts with these:</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Status</th><th scope="col">Label</th><th scope="col">Closed</th><th scope="col">On the board</th></tr></thead>
+            <tbody>
+              <tr><td><code>todo</code></td><td>Todo</td><td>no</td><td>yes</td></tr>
+              <tr><td><code>in-progress</code></td><td>In Progress</td><td>no</td><td>yes</td></tr>
+              <tr><td><code>ready-for-test</code></td><td>Ready for Test</td><td>no</td><td>yes</td></tr>
+              <tr><td><code>in-test</code></td><td>In Test</td><td>no</td><td>yes</td></tr>
+              <tr><td><code>blocked</code></td><td>Blocked</td><td>no</td><td>yes</td></tr>
+              <tr><td><code>done</code></td><td>Done</td><td>yes</td><td>yes</td></tr>
+              <tr><td><code>cancelled</code></td><td>Cancelled</td><td>yes</td><td>no</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="list">
+          <li>Default flow: <code>todo</code> → <code>in-progress</code> → <code>ready-for-test</code> → <code>in-test</code> → <code>done</code>. <code>blocked</code> is for impediments.</li>
+          <li>Development and testing are two queues: <code>bunx sutlac list --ready --stage dev</code> lists <code>todo</code> work, <code>--stage test</code> lists <code>ready-for-test</code> work. Only claim available tasks with no open prerequisites.</li>
+          <li>Review and test together. On failure, comment with reproduction steps and evidence, then return the task to <code>todo</code>. If verification is incomplete, record what remains and release it to <code>ready-for-test</code>.</li>
+          <li>A closed status requires a <code>closed</code> date; the UI and <code>sutlac set</code> write it for you.</li>
+          <li>Order between tasks goes in <code>after</code> (<code>after: [KES-3]</code>): the task waits while one of those is open, is marked on the Board and is left out of <code>list --ready</code>. Nothing has to be edited when the other task closes. For "related", write a <code>Related: KES-N</code> line in the Context instead.</li>
+          <li>Lasting knowledge goes to <code>docs/knowledge/</code>, a decision made goes to <code>docs/decisions/0001-short-title.md</code> (context, decision, consequences).</li>
+        </ul>
       </section>
 
       <section id="flow">
-        <h2>The life of a task</h2>
-        <p class="sub">The main session plans, decides and is the only one that writes <code>docs/</code>. Sub-sessions work in their own worktrees, do the task and leave a report.</p>
+        <h2>Skills: the life of a task</h2>
+        <p class="sub">The main session plans, decides and is the only one that writes <code>docs/</code>. Sub-sessions work in their own worktrees, do the task and leave a report. With the plugin the skills are named <code>/sutlac:task-open</code>; copied, <code>/task-open</code>; in Codex, <code>$task-open</code>.</p>
         <ol class="flow">
           <li><code>/task-open</code><b>Open</b><span>Searches existing tasks first and doesn't open a duplicate. Describes behaviour in product terms, with observable acceptance criteria.</span></li>
-          <li><code>/task-start</code><b>Start</b><span>Summarises the active sprint and backlog, moves the chosen task to <code>in-progress</code>, reads the code and says what it plans to do.</span></li>
+          <li><code>/task-start</code><b>Start</b><span>Summarises the active sprint and backlog, moves the chosen task to <code>in-progress</code> (or a <code>ready-for-test</code> one to <code>in-test</code>), reads the code and says what it plans to do.</span></li>
           <li><code>/task-dispatch</code><b>Hand out</b><span>Checks that tasks don't overlap, then starts a separate worktree session for each one.</span></li>
           <li><code>/task-work</code><b>Do</b><span>In the sub-session: builds on its own branch, tests, commits, and writes evidence and any bugs it found to <code>.worktree/report.md</code>.</span></li>
           <li><code>/task-collect</code><b>Collect</b><span>Checks the report against the diff, merges with your approval, runs the checks and files the report's findings as tasks.</span></li>
-          <li><code>/task-close</code><b>Close</b><span>Asks for evidence for every acceptance criterion. A task that still needs trying in a real environment becomes <code>ready-for-test</code>, not <code>done</code>.</span></li>
+          <li><code>/task-close</code><b>Close</b><span>Asks for evidence for every acceptance criterion. A task that still needs trying in a real environment becomes <code>ready-for-test</code>, not <code>done</code>. Updates decision and knowledge docs.</span></li>
         </ol>
       </section>
 
+      <section id="customize">
+        <h2>What a project can change</h2>
+        <p class="sub">The skills hold two kinds of rules, and each skill's Rules section says which is which. <strong>Defaults</strong> are yours to change: write a line in the root <code>CLAUDE.md</code> and the skills follow it; where it says nothing, the default applies.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col">Default</th><th scope="col">A line in <code>CLAUDE.md</code> that changes it</th></tr></thead>
+            <tbody>
+              <tr><td class="wrap">A sub-session's branch reaches main by a rebase and a fast-forward, after you approve</td><td>"Branches are merged through pull requests; never merge locally."</td></tr>
+              <tr><td class="wrap">Commits are shown and approved first; nothing is pushed</td><td>"Commit without asking once the checks are green."</td></tr>
+              <tr><td class="wrap">A big task gets a sub-agent's critique before it is opened or closed</td><td>"Do not run critique agents."</td></tr>
+              <tr><td class="wrap">A sub-session runs on the model a tier cheaper than the main session's</td><td>"Sub-sessions use the same model as the main session."</td></tr>
+              <tr><td class="wrap">A change another area needs is adapted in the same task</td><td>"Open a separate task for every other app that is affected."</td></tr>
+              <tr><td class="wrap">A task you did not ask for is shown before it is opened</td><td>"Open tasks for findings without asking."</td></tr>
+              <tr><td class="wrap">The design comment follows the skill's template</td><td>Your own template</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sub"><strong>Record rules</strong> keep the task record trustworthy and cannot be switched off:</p>
+        <ul class="list">
+          <li>No task is opened without searching the existing ones.</li>
+          <li>No Acceptance item is marked without evidence; an item that could not be tried leaves the task in <code>ready-for-test</code>.</li>
+          <li>The file format is kept: the body is the definition, a comment is the record of what happened, the comments section is last.</li>
+          <li>A sub-session does not write to <code>docs/</code> or the root <code>CLAUDE.md</code>.</li>
+        </ul>
+      </section>
+
+      <section id="sprints">
+        <h2>Sprints</h2>
+        <p class="sub">Sprints are optional. Without an active sprint the Board shows every open task, and a closed task stays there for 7 days before it moves to the archive. Start a sprint when you want to plan a period: the Board then shows only its tasks and the rest wait in the backlog.</p>
+        <div class="table">
+          <table>
+            <thead><tr><th scope="col"><code>status</code></th><th scope="col">What</th></tr></thead>
+            <tbody>
+              <tr><td><code>planned</code></td><td>A future sprint. Any number, also while another is active. Takes tasks right away, has its own board, never starts by itself</td></tr>
+              <tr><td><code>active</code></td><td>The sprint being worked on. At most one</td></tr>
+              <tr><td><code>closed</code></td><td>Finished; <code>closed</code> holds the date</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="list">
+          <li>A task joins a sprint with <code>sprint: N</code> in its frontmatter; empty means backlog.</li>
+          <li>Planned sprints are ordered by <code>after</code>, then <code>priority</code>, then number. A task in a planned sprint is not offered as work: <code>list --ready</code> leaves it out until its sprint starts.</li>
+          <li>Only the user starts and finishes a sprint. Starting one whose <code>after</code> sprint is unfinished needs a confirmation (<code>--force</code> on the command line).</li>
+          <li>Finishing a sprint: finished tasks stay with <code>sprint: N</code> and move to the archive; unfinished ones go to the backlog or to a planned sprint you pick, and are listed under <code>## Carried over</code> in the sprint file.</li>
+          <li>In the UI: "Plan sprint" on the Sprints page, "Start sprint" and "Finish sprint" on the Board.</li>
+        </ul>
+        <pre><code>bunx sutlac sprint                                           # active, planned (in start order), closed
+bunx sutlac sprint plan "Go live" --priority high --after 2  # a future sprint (--start, --end)
+bunx sutlac sprint set 3 priority low                        # name, priority, after, start, end
+bunx sutlac sprint add 3 KES-12 KES-15                       # move tasks in; `none` for the backlog
+bunx sutlac sprint start 3                                   # start a planned sprint
+bunx sutlac sprint finish --to 3                             # unfinished tasks go to sprint 3 (default: backlog)</code></pre>
+        <p class="sub">Sprint files written before 0.8 need no change: without a <code>status</code> line, an empty <code>closed</code> means active. Update sütlaç everywhere the repo is used before planning a sprint; an older version reads a planned sprint as a second open one.</p>
+      </section>
+
       <section id="commands">
-        <h2>Commands</h2>
+        <h2>Command reference</h2>
+        <p class="sub">Run them with <code>bunx sutlac …</code> (or <code>sutlac …</code> from a package script). Every command except <code>init</code> and <code>skills</code> finds the docs folder the same way: <code>--dir &lt;folder&gt;</code>, else the <code>DOCS_DIR</code> environment variable, else the first <code>docs/config.json</code> found walking up from the current folder. <code>sutlac help</code> (or <code>--help</code>, <code>-h</code>) prints the summary.</p>
+
         <div class="table">
           <table>
             <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
             <tbody>
-              <tr><td><code>sutlac</code></td><td>Opens the UI. <code>--port 4400</code>, <code>--no-open</code>, <code>--dir &lt;docs&gt;</code></td></tr>
-              <tr><td><code>sutlac init</code></td><td>Creates the <code>docs/</code> skeleton. <code>--prefix</code>, <code>--title</code>, <code>--dir</code></td></tr>
-              <tr><td><code>sutlac list</code></td><td>Open tasks, one per line. <code>--all</code>, <code>--tag</code>, <code>--ready</code> (not started and not waiting for another task), <code>--json</code></td></tr>
-              <tr><td><code>sutlac next</code></td><td>Next task number</td></tr>
-              <tr><td><code>sutlac brief</code></td><td>A few lines for the start of a session: active and planned sprints, started tasks, how many are waiting</td></tr>
-              <tr><td><code>sutlac set</code></td><td>Writes one field of a task (<code>status</code>, <code>priority</code>, <code>sprint</code>, <code>tags</code>, <code>after</code>), checked against <code>config.json</code></td></tr>
-              <tr><td><code>sutlac comment</code></td><td>Appends a comment to a task, from an argument or stdin</td></tr>
-              <tr><td><code>sutlac sprint</code></td><td>Lists the active, planned and closed sprints; <code>plan</code>, <code>set</code>, <code>add</code>, <code>start</code> and <code>finish</code> manage them</td></tr>
-              <tr><td><code>sutlac check</code></td><td>Verifies that paths and image links mentioned in your docs (CLAUDE.md, skills, agents, knowledge) exist in the repo, and that task and sprint files are well-formed (valid values, dates, sections)</td></tr>
-              <tr><td><code>sutlac skills</code></td><td>Copies the skills and hooks into <code>.claude/</code>. <code>--no-hooks</code>, <code>--to</code></td></tr>
+              <tr><td><a href="#cmd-serve"><code>sutlac</code></a></td><td>Opens the UI</td></tr>
+              <tr><td><a href="#cmd-init"><code>sutlac init</code></a></td><td>Creates the <code>docs/</code> skeleton</td></tr>
+              <tr><td><a href="#cmd-list"><code>sutlac list</code></a></td><td>Open tasks, one per line</td></tr>
+              <tr><td><a href="#cmd-next"><code>sutlac next</code></a></td><td>Next task number</td></tr>
+              <tr><td><a href="#cmd-brief"><code>sutlac brief</code></a></td><td>A few lines for the start of a session</td></tr>
+              <tr><td><a href="#cmd-set"><code>sutlac set</code></a></td><td>Writes one field of a task</td></tr>
+              <tr><td><a href="#cmd-comment"><code>sutlac comment</code></a></td><td>Appends a comment to a task</td></tr>
+              <tr><td><a href="#cmd-sprint"><code>sutlac sprint</code></a></td><td>Lists and manages sprints</td></tr>
+              <tr><td><a href="#cmd-check"><code>sutlac check</code></a></td><td>Checks paths, image links and file format</td></tr>
+              <tr><td><a href="#cmd-skills"><code>sutlac skills</code></a></td><td>Installs skills and hooks for Claude Code and/or Codex</td></tr>
+              <tr><td><a href="#cmd-upgrade"><code>sutlac upgrade</code></a></td><td>Updates package, docs and installed skills</td></tr>
             </tbody>
           </table>
         </div>
-        <pre><code><span class="p">$</span> bunx sutlac list
-# active sprint: 3 Sprint 3 — Checkout flow
+
+        <article class="ref" id="cmd-serve">
+          <h3><code>sutlac</code> <span>· <code>sutlac serve</code></span></h3>
+          <p>Serves the UI and opens it in the browser.</p>
+          <dl>
+            <dt><code>--port &lt;n&gt;</code></dt><dd>Port, default <code>4400</code> (or <code>DOCS_PORT</code>).</dd>
+            <dt><code>--no-open</code></dt><dd>Don't open the browser.</dd>
+            <dt><code>--dir &lt;folder&gt;</code></dt><dd>Docs folder to serve.</dd>
+          </dl>
+        </article>
+
+        <article class="ref" id="cmd-init">
+          <h3><code>sutlac init</code></h3>
+          <p>Creates the docs folder: <code>config.json</code>, <code>README.md</code>, <code>tasks/README.md</code>, <code>sprints/README.md</code> and the empty <code>tasks/</code>, <code>sprints/</code>, <code>knowledge/</code>, <code>decisions/</code>, <code>images/</code> folders. Existing files are left alone.</p>
+          <dl>
+            <dt><code>--prefix &lt;P&gt;</code></dt><dd>Task prefix, default <code>TASK</code>.</dd>
+            <dt><code>--title "Name"</code></dt><dd>UI name, default <code>Docs</code>.</dd>
+            <dt><code>--dir &lt;folder&gt;</code></dt><dd>Where to create it, default <code>docs</code>.</dd>
+          </dl>
+        </article>
+
+        <article class="ref" id="cmd-list">
+          <h3><code>sutlac list</code></h3>
+          <p>Open tasks, one per line, ordered by status (in <code>config.json</code> order) and then number. The header lines name the active and planned sprints; the last column lists the open tasks each one waits for.</p>
+          <dl>
+            <dt><code>--all</code></dt><dd>Include closed tasks.</dd>
+            <dt><code>--tag &lt;tag&gt;</code></dt><dd>Only tasks with this tag.</dd>
+            <dt><code>--sprint &lt;n|none&gt;</code></dt><dd>Only this sprint's tasks; <code>none</code> (or <code>backlog</code>) for the backlog.</dd>
+            <dt><code>--ready</code></dt><dd>Only tasks available for development or test with no open prerequisite. A task in a planned sprint is left out unless <code>--sprint</code> names that sprint.</dd>
+            <dt><code>--stage dev|test</code></dt><dd>With <code>--ready</code>: only the development (<code>todo</code>) or the test (<code>ready-for-test</code>) queue.</dd>
+            <dt><code>--json</code></dt><dd><code>{ sprint, planned, tasks }</code> as JSON; each task has <code>ref</code>, <code>status</code>, <code>priority</code>, <code>tags</code>, <code>sprint</code>, <code>title</code>, <code>comments</code>, <code>lastComment</code>, <code>after</code>, <code>waitsFor</code>.</dd>
+          </dl>
+          <pre><code><span class="p">$</span> bunx sutlac list
+# active sprint: 3 Checkout flow
 # task|status|priority|tags|sprint|title|comments|last comment|waits for
 KES-120|in-progress|normal|mobile,api|3|Order status shows the wrong value|0||
 KES-98|ready-for-test|normal|web|3|Branch users only see their own orders|2|2026-01-15 21:30|
 KES-131|todo|normal|web|3|Refund button on the order page|0||KES-120</code></pre>
+          <pre><code>bunx sutlac list --ready --stage dev     # what can be picked up now
+bunx sutlac list --ready --stage test    # what is waiting to be tested
+bunx sutlac list --tag api --json</code></pre>
+        </article>
+
+        <article class="ref" id="cmd-next">
+          <h3><code>sutlac next</code></h3>
+          <p>Prints the next free task number (numbering is one sequence, not split by tag).</p>
+          <pre><code><span class="p">$</span> bunx sutlac next
+KES-152</code></pre>
+        </article>
+
+        <article class="ref" id="cmd-brief">
+          <h3><code>sutlac brief</code></h3>
+          <p>A few lines for the start of a session: active and planned sprints, started tasks (<code>in-progress</code>, <code>in-test</code>, <code>blocked</code>), the test queue, and how many are waiting. The session-start hook prints it.</p>
+          <pre><code><span class="p">$</span> bunx sutlac brief
+Work in this repo is tracked as task files (KES-N) with sutlac. Active sprint: 3 Checkout flow.
+Started: KES-120 (in-progress).
+Ready for test (1/1): KES-98. See bunx sutlac list --ready --stage test.
+Not started (todo): 1 in the sprint, 4 in the backlog; 3 ready to start. …</code></pre>
+        </article>
+
+        <article class="ref" id="cmd-set">
+          <h3><code>sutlac set &lt;task&gt; &lt;field&gt; &lt;value&gt;</code></h3>
+          <p>Writes one frontmatter field and leaves the rest of the file untouched. Values are checked against <code>config.json</code>; moving to a closed status fills in the <code>closed</code> date, moving back clears it.</p>
+          <dl>
+            <dt><code>status</code></dt><dd>A status id from <code>config.json</code>.</dd>
+            <dt><code>priority</code></dt><dd>A priority id from <code>config.json</code>.</dd>
+            <dt><code>sprint</code></dt><dd>A sprint number, or <code>none</code> for the backlog.</dd>
+            <dt><code>tags</code></dt><dd><code>a,b</code>, or <code>none</code>.</dd>
+            <dt><code>after</code></dt><dd><code>KES-3,KES-5</code> (tasks that must be finished first), or <code>none</code>. Unknown tasks and cycles are refused.</dd>
+          </dl>
+          <pre><code>bunx sutlac set KES-12 status in-progress
+bunx sutlac set KES-12 tags api,web
+bunx sutlac set KES-12 after KES-3,KES-5
+bunx sutlac set KES-12 sprint none</code></pre>
+        </article>
+
+        <article class="ref" id="cmd-comment">
+          <h3><code>sutlac comment &lt;task&gt; "text"</code></h3>
+          <p>Appends a comment under a <code>### YYYY-MM-DD HH:MM</code> heading in the task's comments section (created if missing). The text can also come on stdin.</p>
+          <pre><code>bunx sutlac comment KES-12 "Reproduced on staging; see the screenshot."
+git log -1 --format=%B | bunx sutlac comment KES-12</code></pre>
+        </article>
+
+        <article class="ref" id="cmd-sprint">
+          <h3><code>sutlac sprint</code></h3>
+          <p>Without an action: lists the sprints (active, planned in start order, closed) as <code>sprint|status|priority|after|start|end|done/total|title</code>; <code>--json</code> for JSON.</p>
+          <dl>
+            <dt><code>plan "Name"</code></dt><dd>Adds a planned sprint. <code>--priority &lt;id&gt;</code>, <code>--after 1,2</code>, <code>--start &lt;date&gt;</code>, <code>--end &lt;date&gt;</code>.</dd>
+            <dt><code>set &lt;n&gt; &lt;field&gt; &lt;value&gt;</code></dt><dd>Edits one field: <code>name</code>, <code>priority</code>, <code>after</code> (<code>1,2</code> or <code>none</code>), <code>start</code>, <code>end</code>.</dd>
+            <dt><code>add &lt;n|none&gt; &lt;task…&gt;</code></dt><dd>Moves tasks into a sprint (active or planned) or, with <code>none</code>, back to the backlog. Tasks can be space- or comma-separated.</dd>
+            <dt><code>start &lt;n&gt;</code></dt><dd>Starts a planned sprint (the active one must be finished first). <code>--end &lt;date&gt;</code> sets the target end; <code>--force</code> starts it although a sprint in its <code>after</code> is unfinished.</dd>
+            <dt><code>finish</code></dt><dd>Closes the active sprint. <code>--to &lt;n|none&gt;</code>: where unfinished tasks go; default the backlog.</dd>
+          </dl>
+          <p>Dates are <code>YYYY-MM-DD</code>.</p>
+        </article>
+
+        <article class="ref" id="cmd-check">
+          <h3><code>sutlac check</code></h3>
+          <p>Exits non-zero, listing <code>file:line</code>, when something in the docs is wrong. Run it before closing a task; a good fit for CI and pre-commit. See <a href="#check">Check</a> for what it looks at.</p>
+          <pre><code><span class="p">$</span> bunx sutlac check
+sutlac check: paths in 4 file(s) and image links in 31 doc(s) all exist in the repo; 27 task and sprint file(s) are well-formed.</code></pre>
+        </article>
+
+        <article class="ref" id="cmd-skills">
+          <h3><code>sutlac skills</code></h3>
+          <p>Copies the six skills and the two hooks into the project. Run from the Git root. Running it again refreshes the files and doesn't add hook entries twice.</p>
+          <dl>
+            <dt><code>--agent claude|codex|both</code></dt><dd>Default <code>claude</code>: <code>.claude/skills/</code>, <code>.claude/hooks/sutlac/</code>, <code>.claude/settings.json</code>. <code>codex</code>: <code>.agents/skills/</code>, <code>.codex/hooks/sutlac/</code>, <code>.codex/hooks.json</code>.</dd>
+            <dt><code>--no-hooks</code></dt><dd>Skills only.</dd>
+            <dt><code>--to &lt;dir&gt;</code></dt><dd>A Claude directory other than <code>.claude</code> (Claude only).</dd>
+          </dl>
+        </article>
+
+        <article class="ref" id="cmd-upgrade">
+          <h3><code>sutlac upgrade</code></h3>
+          <p>Brings an existing project up to the running CLI's version. See <a href="#upgrade">Upgrade</a>.</p>
+          <dl>
+            <dt><code>--dry-run</code></dt><dd>Print the plan without changing anything.</dd>
+            <dt><code>--agent claude|codex|both</code></dt><dd>Install these integrations. Default: refresh only the copies that already exist.</dd>
+            <dt><code>--skip-package</code></dt><dd>Don't touch the dependency (a linked package or a workspace managed elsewhere).</dd>
+            <dt><code>--dir &lt;folder&gt;</code></dt><dd>Docs folder.</dd>
+          </dl>
+        </article>
+
+        <h3 class="h">Environment variables</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><td><code>DOCS_DIR</code></td><td>Docs folder, when <code>--dir</code> is not given</td></tr>
+              <tr><td><code>DOCS_PORT</code></td><td>UI port, when <code>--port</code> is not given</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="codex">
+        <h2>Codex and Claude Code together</h2>
+        <p class="sub">Both agents share the same task files. From the Git root, after <code>init</code>, run <strong>one</strong> of:</p>
+        <pre><code>bunx sutlac skills --agent both    # both, copied into the project
+bunx sutlac skills --agent codex   # Codex only, including when Claude already uses the plugin</code></pre>
+        <ul class="list">
+          <li>Codex reads the six skills in <code>.agents/skills/</code> and calls them <code>$task-open</code>, <code>$task-start KES-N</code>, <code>$task-dispatch</code>, <code>$task-work</code>, <code>$task-collect</code>, <code>$task-close KES-N</code>.</li>
+          <li>Review the commands in <code>.codex/hooks.json</code>, trust the project and approve the hooks in Codex if asked, then start a fresh session. Bun and Git must be on <code>PATH</code>.</li>
+          <li>SessionStart prints the brief. In linked worktrees, PreToolUse checks <code>apply_patch</code> paths and common Bash writes to <code>docs/</code> and the root instruction files (best effort). With hooks off, run <code>bunx sutlac brief</code> yourself.</li>
+          <li>Put project conventions in <code>AGENTS.md</code>, or point both <code>AGENTS.md</code> and <code>CLAUDE.md</code> at one shared guide. The installer leaves both files alone.</li>
+          <li>Use one coordinator for shared task edits. Before switching from Claude to Codex, have Claude leave a progress comment and stop; then ask Codex to resume the same task. For simultaneous work, give each agent a different task in its own worktree and collect the reports in the main checkout. There is no cross-session lock.</li>
+        </ul>
+      </section>
+
+      <section id="hooks">
+        <h2>Hooks</h2>
+        <p class="sub">The plugin and <code>sutlac skills</code> both bring two hooks. A repo without <code>docs/config.json</code> gets nothing from them.</p>
+        <ul class="list">
+          <li><strong>Session start.</strong> In the main checkout the session is told, in under twenty lines, that the repo tracks its work with sütlaç: the output of <code>sutlac brief</code> and which skill to use to open, start and close a task. So the tracker is used even when you forget to type <code>/task-start</code>. Without Bun (or without the package, when the hooks were copied) only the skill lines are printed. In a worktree the session is told it is a sub-session and the project's <code>scripts/worktree-setup.sh</code> runs.</li>
+          <li><strong>Docs guard.</strong> A worktree session cannot write to <code>docs/</code> or the root <code>CLAUDE.md</code>; task status, comments and new tasks belong to the main session. It runs on Bun alone (no <code>jq</code>). If Bun is not on <code>PATH</code> the hook says so on stderr, and the session-start hook tells the sub-session that the guard is off.</li>
+        </ul>
       </section>
 
       <section id="files">
         <h2>File format</h2>
         <div class="split">
           <pre><code>docs/
-├─ config.json     prefix, tags, statuses
+├─ config.json     prefix, tags, statuses …
+├─ README.md       how this folder works
 ├─ tasks/          KES-1.md, KES-2.md …
 ├─ sprints/        sprint-1.md …
 ├─ knowledge/      lasting knowledge
 ├─ decisions/      0001-short-title.md
-└─ images/         &lt;content hash&gt;.png</code></pre>
+├─ images/         &lt;content hash&gt;.png
+└─ .checkignore    paths check should skip</code></pre>
           <pre><code>---
 id: KES-12
 title: Order list ignores the branch scope
@@ -156,19 +470,106 @@ status: todo
 tags: [api, web]
 priority: normal
 sprint: 3
+after: [KES-3]
 created: 2026-01-15
 closed:
 ---
 
 ## Context
+Why it is needed, who asked for it.
+
 ## Acceptance
 1. Branch users only see their own branch.
 
+## To-do
+- [ ] ...
+
+## Notes
+- 2026-01-15: What changed / why it matters / what to do.
+
 ## Comments
+
 ### 2026-01-15 21:30
 Closing note, with the evidence.</code></pre>
         </div>
-        <p class="sub">A task never moves; a finished one stays where it is, so <code>KES-12</code> references don't break. The archive is computed, files aren't moved.</p>
+        <ul class="list">
+          <li>A task never moves; a finished one stays where it is, so <code>KES-12</code> references don't break. The archive is computed. Only task files live in <code>tasks/</code>, with no subfolders; the area is a tag.</li>
+          <li><code>sprint</code>, <code>after</code> and <code>closed</code> can be left empty or out. A custom field from <code>config.json</code> is a plain <code>key: value</code> line.</li>
+          <li><code>## Acceptance</code> is a numbered list of behaviour claims that can be judged true or false without reading the code; a task in <code>in-progress</code>, <code>ready-for-test</code> or <code>in-test</code> must have one. File paths and symbol names go in Notes or comments.</li>
+          <li>Comments live in <code>## Comments</code>, always the last section; each starts with <code>### YYYY-MM-DD HH:MM</code> (no author is kept) and uses no <code>## </code> heading.</li>
+          <li>A note that affects another area answers three questions: what changed, why it matters, what needs to be done.</li>
+        </ul>
+        <h3 class="h">Sprint file</h3>
+        <pre><code>---
+name: Payment flow       # optional; shown as "Sprint 3 — Payment flow"
+status: planned          # planned | active | closed
+priority: high           # optional; orders the planned sprints
+after: [2]               # optional: sprints that should be finished first
+start: 2026-01-15        # planned start; becomes the real date when it starts
+end: 2026-01-29          # target end
+closed:                  # closing date
+---
+
+## Goal
+What we want to finish in this sprint.
+
+## Carried over
+- KES-120 Title of the carried-over task</code></pre>
+        <h3 class="h">Plain-text queries</h3>
+        <pre><code>grep -l '^status: ready-for-test' docs/tasks/KES-*.md   # waiting to be tried
+grep -H '^title:' docs/tasks/KES-*.md                   # title list
+grep -l '^sprint: 3$' docs/tasks/KES-*.md               # tasks in sprint 3</code></pre>
+      </section>
+
+      <section id="config">
+        <h2><code>config.json</code></h2>
+        <p class="sub">The board columns, filters and edit options come from here. Edit it in Settings, except <code>prefix</code> and <code>title</code>, which are changed in the file. If the prefix changes, rename existing task files by hand.</p>
+        <pre><code>{
+  "title": "Project Docs",
+  "prefix": "KES",
+  "tags": [{ "id": "api", "label": "API", "color": "purple" }],
+  "statuses": [
+    { "id": "todo", "label": "Todo", "color": "blue", "closed": false, "board": true },
+    { "id": "done", "label": "Done", "color": "green", "closed": true, "board": true }
+  ],
+  "priorities": [{ "id": "high", "label": "High", "color": "orange" }],
+  "fields": [{ "key": "platform", "label": "Platform", "type": "select", "options": ["ios", "android"] }]
+}</code></pre>
+        <ul class="list">
+          <li>Colours: <code>red</code>, <code>orange</code>, <code>amber</code>, <code>green</code>, <code>teal</code>, <code>blue</code>, <code>purple</code>, <code>pink</code>, <code>gray</code>.</li>
+          <li><code>closed: true</code> makes a status count as finished (needs a <code>closed</code> date); <code>board: true</code> shows it as a board column.</li>
+          <li><code>fields</code> are custom frontmatter fields, <code>select</code> (with <code>options</code>) or <code>text</code>. Reserved names: <code>id</code>, <code>title</code>, <code>status</code>, <code>tags</code>, <code>priority</code>, <code>created</code>, <code>closed</code>, <code>source</code>, <code>after</code>.</li>
+        </ul>
+      </section>
+
+      <section id="images">
+        <h2>Images</h2>
+        <p class="sub">All images sit in <code>docs/images/</code>, named by content: the first 16 hex digits of the SHA-256 digest (<code>images/3f9a0c1d2e4b5a67.png</code>), so the same image added twice is one file. PNG, JPEG, WebP and GIF up to 5 MB; no SVG, because it can carry script. A doc links with standard markdown and a relative path, <code>![](../images/&lt;id&gt;.png)</code>, so it also shows on GitHub. An image that loses its last link is not deleted automatically; <code>sutlac check</code> catches broken links.</p>
+      </section>
+
+      <section id="check">
+        <h2>Check</h2>
+        <p class="sub"><code>bunx sutlac check</code> keeps the docs an agent reads trustworthy. A stale path is invisible to typecheck and lint; the next session would rely on it.</p>
+        <ul class="list">
+          <li><strong>Paths.</strong> Backticked paths in <code>CLAUDE.md</code>, <code>AGENTS.md</code> (any level), <code>.claude/skills/*/SKILL.md</code>, <code>.claude/agents/*.md</code> and <code>.agents/skills/*/SKILL.md</code> must exist. In a monorepo, a folder with its own <code>CLAUDE.md</code> is a sub-project: <code>src/x.ts</code> resolves against the sub-project the doc belongs to or talks about. Paths into git-ignored folders are skipped; list intentional exceptions line by line in <code>docs/.checkignore</code> (<code>#</code> for comments).</li>
+          <li><strong>Images.</strong> Every <code>![…](path)</code> under <code>docs/</code> points at a file that exists.</li>
+          <li><strong>Tasks.</strong> <code>status</code>, <code>priority</code> and <code>tags</code> are values from <code>config.json</code>; the <code>closed</code> date agrees with the status; <code>id</code> matches the file name; <code>sprint</code> points at an existing sprint; <code>after</code> lists existing tasks and forms no cycle; a started task has a numbered <code>## Acceptance</code> item; no <code>## </code> section comes after the comments.</li>
+          <li><strong>Sprints.</strong> At most one is active; <code>status</code>, <code>priority</code> and <code>after</code> are valid.</li>
+        </ul>
+      </section>
+
+      <section id="upgrade">
+        <h2>Upgrade</h2>
+        <p class="sub">From the project root, preview the plan, then apply it. Keep a clean working tree so you can inspect the changes.</p>
+        <pre><code>bunx sutlac@latest upgrade --dry-run
+bunx sutlac@latest upgrade</code></pre>
+        <ul class="list">
+          <li>The running CLI version is the target. The command updates a declared sutlac dependency with the project's package manager (Bun by default), migrates the old <code>review</code> queue and task frontmatter, refreshes <code>sprints/README.md</code> if you never edited it, refreshes copied skills and runs <code>sutlac check</code>. A failed final check reports problems without rolling back edits.</li>
+          <li>Skill files are regenerated; settings and unrelated hooks are kept. Marketplace plugins are updated separately, from Claude Code.</li>
+          <li>If both <code>review</code> and <code>ready-for-test</code> exist, resolve the mapping first.</li>
+          <li>From 0.1.x: the skills were renamed (<code>is-ac</code> → <code>task-open</code>, <code>is-baslat</code> → <code>task-start</code>, <code>is-dagit</code> → <code>task-dispatch</code>, <code>is-yap</code> → <code>task-work</code>, <code>is-topla</code> → <code>task-collect</code>, <code>is-kapat</code> → <code>task-close</code>); delete the old <code>.claude/skills/is-*</code> folders after copying again.</li>
+          <li>Files written before 0.3 with Turkish headings (<code>## Yorumlar</code>, <code>## Devredilenler</code>, <code>**Durum:**</code> …) are still read, and an existing <code>## Yorumlar</code> heading is kept when comments are added.</li>
+        </ul>
       </section>
 
       <section id="name">
@@ -186,7 +587,22 @@ Closing note, with the evidence.</code></pre>
 
     <footer>
       <span>sütlaç · MIT · named after a white cat</span>
-      <span>Runs on Bun</span>
+      <span><a href="https://github.com/omer-genc/sutlac">GitHub</a> · <a href="https://www.npmjs.com/package/sutlac">npm</a> · Runs on Bun</span>
     </footer>
+    <script>
+      // Tema düğmesi: görünen temanın tersini seçer ve hatırlar.
+      const root = document.documentElement;
+      const button = document.getElementById("theme");
+      const system = matchMedia("(prefers-color-scheme: dark)");
+      const current = () => root.dataset.theme || (system.matches ? "dark" : "light");
+      const label = () => button.setAttribute("aria-label", `Switch to ${current() === "dark" ? "light" : "dark"} theme`);
+      button.addEventListener("click", () => {
+        root.dataset.theme = current() === "dark" ? "light" : "dark";
+        try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+        label();
+      });
+      system.addEventListener("change", label);
+      label();
+    </script>
   </body>
 </html>
