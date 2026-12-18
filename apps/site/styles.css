@@ -81,7 +81,6 @@ nav + .actions { margin-inline-start: 0; }
   .top .actions { order: 1; margin-inline-start: auto; }
   .top nav { order: 2; flex-basis: 100%; flex-wrap: wrap; row-gap: 0.25rem; }
   html { scroll-padding-top: 7.5rem; }
-  .ref { scroll-margin-top: 8rem; }
 }
 .icon {
   display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0;
@@ -162,45 +161,9 @@ pre.cmd { display: inline-block; min-width: min(100%, 26rem); }
 .flow code { justify-self: start; color: var(--accent); font-weight: 600; }
 .flow span { color: var(--muted); font-size: 0.92rem; }
 
-.table { overflow-x: auto; margin-bottom: 1.25rem; }
-table { border-collapse: collapse; width: 100%; min-width: 32rem; font-size: 0.93rem; }
-th, td { text-align: start; padding: 0.6rem 0.9rem 0.6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
-td:first-child { white-space: nowrap; }
-
-.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.75rem; align-items: start; }
-.split pre { margin: 0; }
-
 .cats { margin: 1.5rem 0 0; }
 .cats img { display: block; width: 100%; height: auto; border-radius: 1rem; border: 1px solid var(--line); }
 .cats figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.85rem; }
-
-/* Belge: içindekiler, komut başvurusu, listeler */
-.toc { padding-block: clamp(2rem, 5vw, 3rem); border-top: 1px solid var(--line); }
-.toc h2 { font-size: 1.15rem; }
-.toc ol { margin: 0; padding: 0; list-style: none; columns: 14rem auto; column-gap: 2rem; counter-reset: t; }
-.toc li { counter-increment: t; padding-block: 0.2rem; break-inside: avoid; }
-.toc li::before { content: counter(t, decimal-leading-zero); color: var(--muted); font-family: var(--mono); font-size: 0.8rem; margin-inline-end: 0.6rem; }
-.toc a { text-decoration: none; }
-.toc a:hover { color: var(--accent); }
-
-h3.h { margin: 2rem 0 0.5rem; }
-.list { padding-inline-start: 1.2rem; max-width: 70ch; }
-.list li { margin-bottom: 0.5rem; }
-.list li::marker { color: var(--accent); }
-kbd { font-family: var(--mono); font-size: 0.8em; padding: 0.05em 0.4em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 0.3em; background: var(--surface); }
-td.wrap { white-space: normal; max-width: 22rem; }
-td a { text-decoration: none; }
-
-.ref { margin-top: 2rem; padding: 1.25rem 1.35rem; border: 1px solid var(--line); border-radius: 0.9rem; background: var(--surface); scroll-margin-top: 5rem; }
-.ref h3 { font-size: 1.05rem; }
-.ref h3 > code { color: var(--accent); background: none; padding: 0; font-size: 1em; }
-.ref h3 span { color: var(--muted); font-weight: 500; font-size: 0.9rem; }
-.ref > p { margin: 0.5rem 0 0; color: var(--muted); max-width: 70ch; }
-.ref dl { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: 0.45rem 1.25rem; margin: 1rem 0 0; font-size: 0.93rem; }
-.ref dt { white-space: nowrap; }
-.ref dd { margin: 0; color: var(--muted); }
-@media (max-width: 34rem) { .ref dl { grid-template-columns: 1fr; } .ref dd { margin-bottom: 0.4rem; } }
 
 footer a { text-decoration: none; }
 footer a:hover { color: var(--text); }
